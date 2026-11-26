@@ -340,6 +340,103 @@ textarea {
   top: var(--space-6);
 }
 
+/* Patient picker: one field with live results, then a card once a patient is chosen */
+
+.patient-search {
+  position: relative;
+}
+
+.patient-search__list {
+  position: fixed;
+  z-index: 200;
+  max-height: 260px;
+  margin: 4px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+}
+
+.patient-search__option {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.patient-search__option:hover,
+.patient-search__option:focus-visible {
+  background: var(--panel-2);
+}
+
+.patient-search__meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.patient-search__empty {
+  padding: 8px 10px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.patient-pick__caption {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+
+.patient-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 10px var(--space-3);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.patient-pick__remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color 160ms var(--ease-out);
+}
+
+.patient-pick__remove:hover,
+.patient-pick__remove:focus-visible {
+  color: var(--danger);
+}
+
+.patient-pick__info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 /* Row actions menu (portaled, so it isn't clipped by the table wrapper) ------- */
 
 /* The trigger is a grid box, so text-align alone won't push it right. */
@@ -1356,6 +1453,71 @@ textarea {
 .slot input:focus-visible + .slot__box {
   outline: 2px solid var(--alert);
   outline-offset: 2px;
+}
+
+/* Booking steps: numbered sections, one per decision */
+
+.booking-steps {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.booking-steps:disabled {
+  opacity: 0.45;
+}
+
+.booking-step {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-soft);
+}
+
+.booking-step__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.booking-step__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.booking-step__num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.booking-step__other {
+  display: grid;
+  gap: 4px;
+  min-width: 200px;
+}
+
+.booking-step__hint {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--steel);
 }
 
 .slots {

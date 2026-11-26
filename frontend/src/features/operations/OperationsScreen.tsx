@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { request } from "../../api/http";
-import { medicos, pacientes } from "../../api/endpoints";
-import type { Doctor, PatientProfile } from "../../api/types";
+import { pacientes } from "../../api/endpoints";
+import type { PatientProfile } from "../../api/types";
 import type { Session } from "../../session";
 import { Notice } from "../../ui/Notice";
 import { PatientForm } from "./PatientForm";
 import { Modal } from "../../ui/Modal";
 import { RowMenu } from "../../ui/RowMenu";
+import { DoctorsAdministration } from "./DoctorsAdministration";
 import { StaffAppointments } from "./StaffAppointments";
 import { PatientSearch } from "../patients/PatientSearch";
 
@@ -38,7 +39,8 @@ export function OperationsScreen({
     [child, setChild] = useState<PatientProfile | null>(null),
     [adult, setAdult] = useState<PatientProfile | null>(null);
   const [creating, setCreating] = useState(false),
-    [linking, setLinking] = useState(false);
+    [linking, setLinking] = useState(false),
+    [assigning, setAssigning] = useState(false);
   const isAdmin = session.role === "admin";
   const showTab = (t: AdminSection) => section === "all" || section === t;
   async function load() {
@@ -112,7 +114,13 @@ export function OperationsScreen({
             </p>
           ) : null}
         </div>
-        {showTab("pacientes") ? (
+        {section === "turnos" ? (
+          <div className="screen-head__actions">
+            <button type="button" className="btn btn--primary" onClick={() => setAssigning(true)}>
+              Asignar turno
+            </button>
+          </div>
+        ) : showTab("pacientes") ? (
           <div className="screen-head__actions">
             <button type="button" className="btn btn--secondary" onClick={() => setLinking(true)}>
               Vincular responsable
@@ -269,7 +277,7 @@ export function OperationsScreen({
             Cerrar
           </button>
           <button className="btn btn--primary" disabled={busy || !child}>
-            Registrar vínculo verificado
+            Registrar
           </button>
         </div>
       </form>
@@ -277,136 +285,16 @@ export function OperationsScreen({
       ) : null}
         </>
       ) : null}
-      {showTab("turnos") ? <StaffAppointments key={revision} session={session} /> : null}
-      {isAdmin && showTab("profesionales") ? <DoctorAdministration /> : null}
-    </section>
-  );
-}
-function DoctorAdministration() {
-  const [id, setId] = useState("");
-  const [doctor, setDoctor] = useState<Doctor | null>(null);
-  const [specialties, setSpecialties] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function load() {
-    try {
-      const d = await medicos.doctor(id);
-      setDoctor(d);
-      setSpecialties(d.specialties.join(","));
-    } catch (e) {
-      setMessage(String(e));
-    }
-  }
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    if (!doctor) return;
-    setBusy(true);
-    try {
-      await request("PUT", `/api/medicos/doctors/${encodeURIComponent(id)}`, {
-        fullName: doctor.fullName,
-        specialties: specialties
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        active: doctor.active,
-        acceptsMinors: doctor.acceptsMinors,
-      });
-      setMessage("Perfil actualizado; la búsqueda se sincroniza en segundos.");
-    } catch (e) {
-      setMessage(String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div>
-      <h2>Administrar profesionales</h2>
-      <div className="field">
-        <label htmlFor="doctor-admin-id">Identificador del profesional</label>
-        <input
-          id="doctor-admin-id"
-          value={id}
-          placeholder="Ej.: doc-001"
-          onChange={(e) => {
-            setId(e.target.value);
-            setDoctor(null);
-          }}
+      {showTab("turnos") ? (
+        <StaffAppointments
+          key={revision}
+          session={session}
+          assignInModal={section === "turnos"}
+          assignOpen={assigning}
+          onAssignClose={() => setAssigning(false)}
         />
-      </div>
-      <button
-        className="btn btn--secondary"
-        disabled={!id.trim()}
-        onClick={() => void load()}
-      >
-        Consultar perfil
-      </button>
-      {message ? <Notice tone="alert" title={message} /> : null}
-      {doctor ? (
-        <form className="form" onSubmit={save}>
-          <div className="field">
-            <label htmlFor="doctor-admin-name">Nombre</label>
-            <input
-              id="doctor-admin-name"
-              value={doctor.fullName}
-              onChange={(e) =>
-                setDoctor({ ...doctor, fullName: e.target.value })
-              }
-              required
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="doctor-admin-specialties">
-              Códigos de especialidad separados por coma
-            </label>
-            <input
-              id="doctor-admin-specialties"
-              value={specialties}
-              onChange={(e) => setSpecialties(e.target.value)}
-              required
-            />
-          </div>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={doctor.active}
-              onChange={(e) =>
-                setDoctor({ ...doctor, active: e.target.checked })
-              }
-            />
-            Activo
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={doctor.acceptsMinors}
-              onChange={(e) =>
-                setDoctor({ ...doctor, acceptsMinors: e.target.checked })
-              }
-            />
-            Atiende menores
-          </label>
-          <button className="btn btn--primary" disabled={busy}>
-            Guardar perfil
-          </button>
-        </form>
       ) : null}
-      <button
-        className="btn btn--ghost"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            await request("POST", "/api/medicos/admin/reindex");
-            setMessage("Índice reconstruido.");
-          } catch (e) {
-            setMessage(String(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Reconstruir búsqueda
-      </button>
-    </div>
+      {isAdmin && showTab("profesionales") ? <DoctorsAdministration /> : null}
+    </section>
   );
 }

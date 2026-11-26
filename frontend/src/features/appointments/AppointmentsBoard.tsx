@@ -140,8 +140,14 @@ export function AppointmentsBoard({
             {state.kind === "ready" && upcoming.length === 0 ? (
               <tr>
                 <td colSpan={8} className="board__empty">
-                  No tenés turnos próximos.{" "}
-                  <a href="#/search">Buscá un profesional</a> para reservar.
+                  {staff ? (
+                    "No hay turnos próximos."
+                  ) : (
+                    <>
+                      No tenés turnos próximos.{" "}
+                      <a href="#/search">Buscá un profesional</a> para reservar.
+                    </>
+                  )}
                 </td>
               </tr>
             ) : null}
