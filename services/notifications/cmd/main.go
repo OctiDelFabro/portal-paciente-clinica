@@ -17,6 +17,7 @@ import (
 	"portal-paciente-clinica/internal/platform/patientclient"
 	"portal-paciente-clinica/services/notifications/internal/api"
 	"portal-paciente-clinica/services/notifications/internal/contacts"
+	"portal-paciente-clinica/services/notifications/internal/doctors"
 	"portal-paciente-clinica/services/notifications/internal/mailer"
 	"portal-paciente-clinica/services/notifications/internal/repository"
 	"portal-paciente-clinica/services/notifications/internal/service"
@@ -75,6 +76,7 @@ func main() {
 		Patients:     patientclient.New(env("PACIENTES_URL", "http://127.0.0.1:8082"), os.Getenv("INTERNAL_API_KEY")),
 		Appointments: service.NewAppointmentClient(env("TURNOS_URLS", "http://turnos-1:8081,http://turnos-2:8081"), os.Getenv("INTERNAL_API_KEY")),
 		Repo:         repo, Contacts: contacts.HTTP{Patients: patientclient.New(env("PACIENTES_URL", "http://127.0.0.1:8082"), os.Getenv("INTERNAL_API_KEY"))}, Now: time.Now, NewID: obs.NewID, TTL: 24 * time.Hour,
+		Doctors:  doctors.NewHTTP(env("MEDICOS_URL", "http://127.0.0.1:8083")),
 		Mailer:  mailer.SMTP{Addr: env("SMTP_ADDR", "127.0.0.1:1025"), From: env("MAIL_FROM", "no-reply@portal-clinica.example.test")},
 		Breaker: &service.Breaker{Threshold: 5, Cooldown: 30 * time.Second},
 	}

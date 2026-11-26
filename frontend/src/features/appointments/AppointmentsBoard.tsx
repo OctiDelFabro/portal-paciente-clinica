@@ -6,11 +6,12 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { turnos } from "../../api/endpoints";
 import { ApiError } from "../../api/http";
-import type { Appointment } from "../../api/types";
+import type { Appointment, Doctor } from "../../api/types";
 import { folio, formatArs, formatDay, formatTime } from "../../format";
 import { Notice } from "../../ui/Notice";
+import { Modal } from "../../ui/Modal";
 import { ChangedTag, EnergyTag, StatusTag } from "../../ui/StatusTag";
-import { useDoctors } from "../doctors";
+import { loadDoctor, useDoctors } from "../doctors";
 import { useAppointments } from "./useAppointments";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -50,7 +51,18 @@ export function AppointmentsBoard({
   } | null>(null);
   const rows = useFlip(items.map((a) => a.id));
 
-  const rescheduleDoctor = rescheduling ? doctors[rescheduling.doctorId] : null;
+  const [retried, setRetried] = useState<Doctor | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  async function retryDoctor(id: string) {
+    setRetrying(true);
+    setRetried(await loadDoctor(id));
+    setRetrying(false);
+  }
+  const rescheduleDoctor = rescheduling
+    ? retried?.doctorId === rescheduling.doctorId
+      ? retried
+      : doctors[rescheduling.doctorId]
+    : null;
   const now = Date.now();
   const upcoming = items.filter((a) => new Date(a.startAt).getTime() >= now);
   const past = items.filter((a) => new Date(a.startAt).getTime() < now);
@@ -83,21 +95,44 @@ export function AppointmentsBoard({
         </div>
       </header>
 
-      {rescheduling && rescheduleDoctor ? (
-        <div className="reschedule-panel">
-          <BookingPanel
-            key={rescheduling.id}
-            session={session}
-            doctor={rescheduleDoctor}
-            patientId={rescheduling.patientId}
-            reschedule={rescheduling}
-            onClose={() => setRescheduling(null)}
-            onBooked={() => {
-              setRescheduling(null);
-              void refresh();
-            }}
-          />
-        </div>
+      {rescheduling ? (
+        <Modal
+          title="Reprogramar turno"
+          onClose={() => setRescheduling(null)}
+          hideActions
+          wide
+        >
+          {rescheduleDoctor ? (
+            <BookingPanel
+              key={rescheduling.id}
+              session={session}
+              doctor={rescheduleDoctor}
+              patientId={rescheduling.patientId}
+              reschedule={rescheduling}
+              onClose={() => setRescheduling(null)}
+              onBooked={() => {
+                setRescheduling(null);
+                void refresh();
+              }}
+            />
+          ) : rescheduleDoctor === null ? (
+            <Notice tone="error" title="No pudimos cargar el profesional">
+              Revisá la conexión y volvé a intentar.
+              <button
+                type="button"
+                className="btn btn--ghost"
+                disabled={retrying}
+                onClick={() => void retryDoctor(rescheduling.doctorId)}
+              >
+                {retrying ? "Reintentando…" : "Reintentar"}
+              </button>
+            </Notice>
+          ) : (
+            <p className="panel__hint" aria-busy="true">
+              Cargando profesional…
+            </p>
+          )}
+        </Modal>
       ) : null}
       {state.kind === "error" ? (
         <Notice

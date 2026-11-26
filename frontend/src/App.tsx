@@ -30,6 +30,9 @@ const ADMIN_VIEWS: View[] = [
   "admin-doctors",
 ];
 
+// Reception gets the patients and appointments sections; doctors are admin-only.
+const RECEPTION_VIEWS: View[] = ["admin-patients", "admin-appointments"];
+
 const ADMIN_SECTION: Partial<Record<View, AdminSection>> = {
   "admin-patients": "pacientes",
   "admin-appointments": "turnos",
@@ -41,7 +44,8 @@ function viewFromHash(session: Session): View {
   if (session.role === "doctor") return "agenda";
   if (session.role === "admin")
     return ADMIN_VIEWS.includes(raw) ? raw : "admin-patients";
-  if (session.role === "reception") return "operations";
+  if (session.role === "reception")
+    return RECEPTION_VIEWS.includes(raw) ? raw : "admin-patients";
   return PATIENT_VIEWS.includes(raw) ? raw : "search";
 }
 
@@ -86,7 +90,7 @@ export function App() {
               ? "agenda"
               : s.role === "patient"
                 ? "search"
-                : s.role === "admin"
+                : s.role === "admin" || s.role === "reception"
                   ? "admin-patients"
                   : "operations";
           window.location.hash = `#/${initial}`;

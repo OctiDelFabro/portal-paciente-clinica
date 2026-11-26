@@ -7,7 +7,9 @@ import {
   Stethoscope,
   Users,
 } from "lucide-react";
+import { useState } from "react";
 import type { Role } from "../api/types";
+import { Modal } from "./Modal";
 
 export type View =
   | "search"
@@ -36,7 +38,10 @@ const ITEMS: Record<
     { view: "admin-appointments", label: "Turnos", Icon: CalendarClock },
     { view: "admin-doctors", label: "Profesionales", Icon: Stethoscope },
   ],
-  reception: [{ view: "operations", label: "Recepción", Icon: ClipboardList }],
+  reception: [
+    { view: "admin-patients", label: "Pacientes", Icon: Users },
+    { view: "admin-appointments", label: "Turnos", Icon: CalendarClock },
+  ],
 };
 
 interface RailProps {
@@ -54,6 +59,7 @@ export function Rail({
   onNavigate,
   onLogout,
 }: RailProps) {
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   return (
     <aside className="rail">
       <div className="rail__brand">
@@ -99,10 +105,23 @@ export function Rail({
           }
         </span>
         <span className="rail__user">{fullName}</span>
-        <button type="button" className="rail__logout" onClick={onLogout}>
+        <button type="button" className="rail__logout" onClick={() => setConfirmingLogout(true)}>
           <LogOut size={16} strokeWidth={2} aria-hidden="true" />
           Salir
         </button>
+        {confirmingLogout ? (
+          <Modal title="Cerrar sesión" onClose={() => setConfirmingLogout(false)} hideActions>
+            <p>¿Seguro que querés salir del portal?</p>
+            <div className="modal__actions">
+              <button type="button" className="btn btn--ghost" onClick={() => setConfirmingLogout(false)}>
+                Cancelar
+              </button>
+              <button type="button" className="btn btn--primary" onClick={onLogout}>
+                Salir
+              </button>
+            </div>
+          </Modal>
+        ) : null}
       </div>
     </aside>
   );

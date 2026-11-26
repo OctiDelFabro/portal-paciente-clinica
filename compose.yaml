@@ -78,6 +78,7 @@ services:
       <<: *otel
       HTTP_ADDR: 0.0.0.0:8085
       PACIENTES_URL: http://pacientes:8082
+      MEDICOS_URL: http://medicos:8083
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Definir INTERNAL_API_KEY (32 bytes o mas)}
       NOTIF_API_KEYS: ${NOTIF_API_KEYS:?Definir NOTIF_API_KEYS (consumidor:clave)}
       NOTIF_DB_DSN: notificaciones:${NOTIF_DB_PASSWORD:?Definir NOTIF_DB_PASSWORD}@tcp(mysql:3306)/notificaciones

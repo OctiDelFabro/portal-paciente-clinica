@@ -18,6 +18,8 @@ import {
 } from "../../format";
 import type { Session } from "../../session";
 import { Notice } from "../../ui/Notice";
+import { SelectMenu } from "../../ui/SelectMenu";
+import { Modal } from "../../ui/Modal";
 import { BookingPanel } from "../booking/BookingPanel";
 import { NextPass } from "../appointments/NextPass";
 
@@ -145,8 +147,14 @@ export function SearchScreen({
     setQuery((q) => ({ ...q, ...patch, page: patch.page ?? 1 }));
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    update({ q: draft });
+    update({ q: draft.trim() });
   };
+  // Live results: the list follows what's typed, after a short pause so it doesn't query on every key.
+  useEffect(() => {
+    const timer = window.setTimeout(() => update({ q: draft.trim() }), 250);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
 
   const total = state.kind === "ready" ? state.result.total : 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -178,34 +186,23 @@ export function SearchScreen({
               />
             </div>
           </div>
-          <div className="field">
-            <label htmlFor="specialty">Especialidad</label>
-            <select
-              id="specialty"
-              value={query.specialty}
-              onChange={(e) => update({ specialty: e.target.value })}
-            >
-              <option value="">Todas</option>
-              {specialties.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="sort">Ordenar por</label>
-            <select
-              id="sort"
-              value={query.sort}
-              onChange={(e) =>
-                update({ sort: e.target.value as SearchQuery["sort"] })
-              }
-            >
-              <option value="nextAvailable">Primero disponible</option>
-              <option value="name">Nombre (A–Z)</option>
-            </select>
-          </div>
+          <SelectMenu
+            id="specialty"
+            label="Especialidad"
+            value={query.specialty}
+            options={[{ value: "", label: "Todas" }, ...specialties.map((s) => ({ value: s.code, label: s.name }))]}
+            onChange={(v) => update({ specialty: v })}
+          />
+          <SelectMenu
+            id="sort"
+            label="Ordenar por"
+            value={query.sort}
+            options={[
+              { value: "nextAvailable", label: "Primero disponible" },
+              { value: "name", label: "Nombre (A–Z)" },
+            ]}
+            onChange={(v) => update({ sort: v as SearchQuery["sort"] })}
+          />
           <label className="check">
             <input
               type="checkbox"
@@ -341,11 +338,11 @@ export function SearchScreen({
         </div>
       </section>
 
-      <aside
-        className="workspace__side"
-        aria-label={selected ? "Reserva" : "Próximo turno"}
-      >
-        {selected ? (
+      <aside className="workspace__side" aria-label="Próximo turno">
+        <NextPass />
+      </aside>
+      {selected ? (
+        <Modal title="Reservar turno" onClose={() => setSelected(null)} hideActions wide>
           <BookingPanel
             key={selected.doctorId}
             session={session}
@@ -364,10 +361,8 @@ export function SearchScreen({
               onBooked(a);
             }}
           />
-        ) : (
-          <NextPass />
-        )}
-      </aside>
+        </Modal>
+      ) : null}
     </div>
   );
 }

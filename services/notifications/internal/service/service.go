@@ -56,7 +56,13 @@ type Contacts interface {
 	Emails(ctx context.Context, patientID string) ([]string, error)
 }
 
+// DoctorNames resolves a professional's display name (best-effort; see doctors.HTTP).
+type DoctorNames interface {
+	Name(ctx context.Context, doctorID string) (string, error)
+}
+
 type Service struct {
+	Doctors      DoctorNames
 	Patients     *patientclient.Client
 	Appointments interface {
 		Current(context.Context, string, string) (bool, error)
@@ -194,7 +200,14 @@ func (s *Service) HandleEvent(ctx context.Context, e Event) (bool, error) {
 	if e.EventType == "turnos.reprogramado.v1" {
 		params["operationName"] = "Reprogramación de turno médico"
 	}
-	headers := traceHeaders(ctx)
+	// Not part of the published template contract: the event path doesn't validate
+		// against it, and the HTML mail reads this key directly. Missing names are skipped.
+		if s.Doctors != nil && e.Data.DoctorID != "" {
+			if name, err := s.Doctors.Name(ctx, e.Data.DoctorID); err == nil && name != "" {
+				params["doctorName"] = name
+			}
+		}
+		headers := traceHeaders(ctx)
 	var ns []repository.Notification
 	for _, email := range emails {
 		ns = append(ns, repository.Notification{ID: s.NewID(), Consumer: PortalConsumer, Source: "event", TemplateID: mapping.template, Recipient: email, Params: params, Status: "accepted", TraceHeaders: headers, CreatedAt: now, UpdatedAt: now})

@@ -15,6 +15,9 @@ const (
 	brandTagline = "Portal del paciente"
 )
 
+// clinicZone is the clinic's local time (Argentina, UTC-3, no DST).
+var clinicZone = time.FixedZone("ART", -3*3600)
+
 type mailTone struct {
 	label  string // etiqueta de estado
 	accent string // color de la barra y la etiqueta
@@ -46,10 +49,15 @@ func RenderHTML(templateID string, params map[string]string) string {
 	if n := params["recipientName"]; n != "" {
 		greeting = "Hola " + esc(n) + ","
 	}
-	rows := [][2]string{{"Operación", params["operationName"]}, {"Referencia", params["reference"]}}
+	rows := [][2]string{{"Operación", params["operationName"]}}
+	if v := params["doctorName"]; v != "" {
+		rows = append(rows, [2]string{"Profesional", v})
+	}
+	rows = append(rows, [2]string{"Referencia", params["reference"]})
 	if v := params["scheduledAt"]; v != "" {
+		// Shown in clinic time without a UTC offset, so readers don't see "+00:00".
 		if ts, err := time.Parse(time.RFC3339, v); err == nil {
-			v = ts.Format("02/01/2006 15:04 -07:00")
+			v = ts.In(clinicZone).Format("02/01/2006 15:04")
 		}
 		rows = append(rows, [2]string{"Fecha y hora", v})
 	}

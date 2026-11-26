@@ -340,6 +340,91 @@ textarea {
   top: var(--space-6);
 }
 
+/* Custom select (replaces the native dropdown) ------------------------------- */
+
+.select-menu__trigger {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.select-menu__trigger:hover {
+  border-color: var(--steel-light);
+}
+
+.select-menu__trigger:focus-visible {
+  border-color: var(--ink);
+  outline: 2px solid var(--alert);
+  outline-offset: 0;
+}
+
+.select-menu__trigger[aria-expanded="true"] {
+  border-color: var(--ink);
+}
+
+.select-menu__trigger svg {
+  flex: none;
+  color: var(--steel);
+  transition: transform 160ms var(--ease-out);
+}
+
+.select-menu__trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.select-menu__list {
+  position: fixed;
+  z-index: 200;
+  max-height: 280px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+}
+
+.select-menu__option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.select-menu__option:hover,
+.select-menu__option:focus-visible {
+  background: var(--panel-2);
+}
+
+.select-menu__option.is-selected {
+  font-weight: 600;
+}
+
 /* Patient picker: one field with live results, then a card once a patient is chosen */
 
 .patient-search {
