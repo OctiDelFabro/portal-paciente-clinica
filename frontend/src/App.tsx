@@ -15,6 +15,7 @@ import {
   usePatientTarget,
 } from "./features/patients/PatientContext";
 import { NotificationsScreen } from "./features/notifications/NotificationsScreen";
+import type { AdminSection } from "./features/operations/OperationsScreen";
 
 const PATIENT_VIEWS: View[] = [
   "search",
@@ -23,11 +24,24 @@ const PATIENT_VIEWS: View[] = [
   "notifications",
 ];
 
+const ADMIN_VIEWS: View[] = [
+  "admin-patients",
+  "admin-appointments",
+  "admin-doctors",
+];
+
+const ADMIN_SECTION: Partial<Record<View, AdminSection>> = {
+  "admin-patients": "pacientes",
+  "admin-appointments": "turnos",
+  "admin-doctors": "profesionales",
+};
+
 function viewFromHash(session: Session): View {
   const raw = window.location.hash.replace(/^#\/?/, "") as View;
   if (session.role === "doctor") return "agenda";
-  if (session.role === "admin" || session.role === "reception")
-    return "operations";
+  if (session.role === "admin")
+    return ADMIN_VIEWS.includes(raw) ? raw : "admin-patients";
+  if (session.role === "reception") return "operations";
   return PATIENT_VIEWS.includes(raw) ? raw : "search";
 }
 
@@ -72,7 +86,9 @@ export function App() {
               ? "agenda"
               : s.role === "patient"
                 ? "search"
-                : "operations";
+                : s.role === "admin"
+                  ? "admin-patients"
+                  : "operations";
           window.location.hash = `#/${initial}`;
           setView(initial);
         }}
@@ -128,7 +144,16 @@ function Screens({ session, view }: { session: Session; view: View }) {
       ) : null}
       {view === "history" ? <HistoryScreen key={key} /> : null}
       {view === "agenda" ? <AgendaScreen doctorId={session.subject} /> : null}
-      {view === "operations" ? <OperationsScreen session={session} /> : null}
+      {view === "operations" ? (
+        <OperationsScreen session={session} section="all" />
+      ) : null}
+      {ADMIN_SECTION[view] ? (
+        <OperationsScreen
+          key={view}
+          session={session}
+          section={ADMIN_SECTION[view]!}
+        />
+      ) : null}
       {view === "notifications" ? <NotificationsScreen key={key} /> : null}
     </>
   );

@@ -4,6 +4,8 @@ import {
   FileHeart,
   LogOut,
   Search,
+  Stethoscope,
+  Users,
 } from "lucide-react";
 import type { Role } from "../api/types";
 
@@ -13,6 +15,9 @@ export type View =
   | "history"
   | "agenda"
   | "operations"
+  | "admin-patients"
+  | "admin-appointments"
+  | "admin-doctors"
   | "notifications";
 
 const ITEMS: Record<
@@ -26,7 +31,11 @@ const ITEMS: Record<
     { view: "notifications", label: "Avisos", Icon: ClipboardList },
   ],
   doctor: [{ view: "agenda", label: "Mi agenda", Icon: ClipboardList }],
-  admin: [{ view: "operations", label: "Administración", Icon: ClipboardList }],
+  admin: [
+    { view: "admin-patients", label: "Pacientes", Icon: Users },
+    { view: "admin-appointments", label: "Turnos", Icon: CalendarClock },
+    { view: "admin-doctors", label: "Profesionales", Icon: Stethoscope },
+  ],
   reception: [{ view: "operations", label: "Recepción", Icon: ClipboardList }],
 };
 

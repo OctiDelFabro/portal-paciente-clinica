@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -62,12 +63,43 @@ export function DatePicker({
   const [viewMonth, setViewMonth] = useState(initial.m);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  // The calendar is portaled to <body> so parent overflow (dialogs, panels) can't clip it.
+  // It sits below the field, or above it when there isn't room.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const r = trigger.getBoundingClientRect();
+      const popW = popRef.current?.offsetWidth ?? 292;
+      const popH = popRef.current?.offsetHeight ?? 340;
+      const margin = 8;
+      let left = align === 'end' ? r.right - popW : r.left;
+      left = Math.max(margin, Math.min(left, window.innerWidth - popW - margin));
+      const below = r.bottom + 6;
+      const above = r.top - popH - 6;
+      const top = below + popH > window.innerHeight - margin && above >= margin ? above : below;
+      setPos({ top, left });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, view, align]);
 
   // Close on outside click and Escape.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) close(false);
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target) || popRef.current?.contains(target)) return;
+      close(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close(true);
@@ -141,8 +173,14 @@ export function DatePicker({
         </svg>
       </button>
 
-      {open ? (
-        <div className={`datepicker__pop${align === 'end' ? ' datepicker__pop--end' : ''}`} role="dialog" aria-label="Elegir fecha">
+      {open ? createPortal(
+        <div
+          ref={popRef}
+          className="datepicker__pop"
+          style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
+          role="dialog"
+          aria-label="Elegir fecha"
+        >
           <div className="datepicker__head">
             <button
               type="button"
@@ -246,7 +284,8 @@ export function DatePicker({
               ))}
             </div>
           )}
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );

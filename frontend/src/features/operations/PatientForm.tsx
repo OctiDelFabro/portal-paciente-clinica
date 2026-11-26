@@ -2,15 +2,19 @@ import { useState, type FormEvent } from "react";
 import { pacientes } from "../../api/endpoints";
 import type { PatientProfile } from "../../api/types";
 import { clinicDate } from "../../format";
+import { DatePicker } from "../../ui/DatePicker";
 
 export function PatientForm({
   patient,
   onSaved,
   onClose,
+  embedded = false,
 }: {
   patient?: PatientProfile;
   onSaved: () => void;
   onClose?: () => void;
+  /** Rendered inside a modal that already shows the title. */
+  embedded?: boolean;
 }) {
   const [form, setForm] = useState({
       fullName: patient?.fullName ?? "",
@@ -22,10 +26,13 @@ export function PatientForm({
     [enabled, setEnabled] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [success, setSuccess] = useState("");
+    [success, setSuccess] = useState(""),
+    [submitted, setSubmitted] = useState(false);
   const prefix = patient ? "edit-patient" : "new-patient";
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setSubmitted(true);
+    if (!form.birthDate) return;
     setBusy(true);
     setError("");
     setSuccess("");
@@ -50,9 +57,13 @@ export function PatientForm({
   }
   return (
     <form className="form patient-form" onSubmit={submit}>
-      <h2>
-        {patient ? `Editar datos de ${patient.fullName}` : "Registrar paciente"}
-      </h2>
+      {embedded ? null : (
+        <h2>
+          {patient
+            ? `Editar datos de ${patient.fullName}`
+            : "Registrar paciente"}
+        </h2>
+      )}
       <div className="form-grid">
         <div className="field">
           <label htmlFor={`${prefix}-name`}>Nombre y apellido</label>
@@ -82,14 +93,16 @@ export function PatientForm({
           <label htmlFor={`${prefix}-birth`}>
             Fecha de nacimiento del paciente
           </label>
-          <input
+          <DatePicker
             id={`${prefix}-birth`}
-            type="date"
             value={form.birthDate}
             max={clinicDate(new Date())}
-            onChange={(e) => setForm({ ...form, birthDate: e.target.value })}
-            required
+            onChange={(birthDate) => setForm({ ...form, birthDate })}
+            invalid={submitted && !form.birthDate}
           />
+          {submitted && !form.birthDate ? (
+            <p className="field__hint field__hint--error">Elegí la fecha de nacimiento.</p>
+          ) : null}
         </div>
         <div className="field">
           <label htmlFor={`${prefix}-email`}>
@@ -139,15 +152,15 @@ export function PatientForm({
         </p>
       ) : null}
       {success ? <p role="status">{success}</p> : null}
-      <div className="note-form__actions">
-        <button className="btn btn--primary" disabled={busy}>
-          {busy ? "Guardando…" : "Guardar paciente"}
-        </button>
+      <div className="note-form__actions patient-form__actions">
         {onClose ? (
           <button type="button" className="btn btn--ghost" onClick={onClose}>
-            Cerrar edición
+            Cerrar
           </button>
         ) : null}
+        <button className="btn btn--primary" disabled={busy}>
+          {busy ? "Guardando…" : onClose ? "Guardar" : "Guardar paciente"}
+        </button>
       </div>
     </form>
   );

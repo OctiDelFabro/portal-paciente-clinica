@@ -5,10 +5,27 @@ import type { Doctor, PatientProfile } from "../../api/types";
 import type { Session } from "../../session";
 import { Notice } from "../../ui/Notice";
 import { PatientForm } from "./PatientForm";
+import { Modal } from "../../ui/Modal";
+import { RowMenu } from "../../ui/RowMenu";
 import { StaffAppointments } from "./StaffAppointments";
 import { PatientSearch } from "../patients/PatientSearch";
 
-export function OperationsScreen({ session }: { session: Session }) {
+export type AdminSection = "pacientes" | "turnos" | "profesionales";
+
+const SECTION_TITLES: Record<AdminSection, string> = {
+  pacientes: "Gestión de pacientes",
+  turnos: "Turnos",
+  profesionales: "Profesionales",
+};
+
+/** "all" is reception's single page; admins get one section per sidebar item. */
+export function OperationsScreen({
+  session,
+  section = "all",
+}: {
+  session: Session;
+  section?: AdminSection | "all";
+}) {
   const [revision, setRevision] = useState(0);
   const [patients, setPatients] = useState<PatientProfile[]>([]),
     [page, setPage] = useState(1),
@@ -20,6 +37,10 @@ export function OperationsScreen({ session }: { session: Session }) {
     [editing, setEditing] = useState<PatientProfile | null>(null),
     [child, setChild] = useState<PatientProfile | null>(null),
     [adult, setAdult] = useState<PatientProfile | null>(null);
+  const [creating, setCreating] = useState(false),
+    [linking, setLinking] = useState(false);
+  const isAdmin = session.role === "admin";
+  const showTab = (t: AdminSection) => section === "all" || section === t;
   async function load() {
     try {
       const r = await pacientes.patients(page, query);
@@ -67,6 +88,7 @@ export function OperationsScreen({ session }: { session: Session }) {
       setMessage(
         adult ? "Vínculo verificado actualizado." : "Vínculo retirado.",
       );
+      setLinking(false);
       await load();
     } catch (e) {
       setMessage(
@@ -78,18 +100,32 @@ export function OperationsScreen({ session }: { session: Session }) {
   }
   return (
     <section className="single">
-      <header className="screen-head">
-        <h1 className="screen-title">Gestión de pacientes</h1>
-        <p className="screen-lede">
-          Verificá los datos antes de habilitar una cuenta. Los vínculos se
-          registran después de comprobar la documentación.
-        </p>
+      <header className="screen-head screen-head--row">
+        <div>
+          <h1 className="screen-title">
+            {section === "all" ? "Gestión de pacientes" : SECTION_TITLES[section]}
+          </h1>
+          {showTab("pacientes") ? (
+            <p className="screen-lede">
+              Verificá los datos antes de habilitar una cuenta. Los vínculos se
+              registran después de comprobar la documentación.
+            </p>
+          ) : null}
+        </div>
+        {showTab("pacientes") ? (
+          <div className="screen-head__actions">
+            <button type="button" className="btn btn--secondary" onClick={() => setLinking(true)}>
+              Vincular responsable
+            </button>
+            <button type="button" className="btn btn--primary" onClick={() => setCreating(true)}>
+              Registrar paciente
+            </button>
+          </div>
+        ) : null}
       </header>
       {message ? <Notice tone="alert" title={message} /> : null}
-      <details className="agenda-settings">
-        <summary>Registrar un paciente</summary>
-        <PatientForm onSaved={() => void load()} />
-      </details>
+      {showTab("pacientes") ? (
+        <>
       <form
         className="toolbar"
         role="search"
@@ -119,9 +155,10 @@ export function OperationsScreen({ session }: { session: Session }) {
             <tr>
               <th>Paciente</th>
               <th>DNI</th>
+              <th>Nacimiento</th>
               <th>Correo</th>
               <th>Responsable</th>
-              <th>Acciones</th>
+              <th className="board__action">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -129,22 +166,25 @@ export function OperationsScreen({ session }: { session: Session }) {
               <tr key={p.patientId}>
                 <th scope="row">{p.fullName}</th>
                 <td>{p.documentNumber || "Sin registrar"}</td>
+                <td>
+                  {p.birthDate
+                    ? p.birthDate.split("-").reverse().join("/")
+                    : "Sin registrar"}
+                </td>
                 <td>{p.email ?? "Sin correo"}</td>
                 <td>{p.responsiblePatientId || "—"}</td>
                 <td className="board__action">
-                  <button
-                    className="btn btn--secondary btn--small"
-                    disabled={busy}
-                    onClick={() => void verify(p)}
-                  >
-                    {p.enabled ? "Inhabilitar" : "Verificar y habilitar"}
-                  </button>
-                  <button
-                    className="btn btn--ghost btn--small"
-                    onClick={() => setEditing(p)}
-                  >
-                    Editar datos
-                  </button>
+                  <RowMenu
+                    label={`Acciones de ${p.fullName}`}
+                    items={[
+                      {
+                        label: p.enabled ? "Inhabilitar" : "Verificar y habilitar",
+                        onSelect: () => void verify(p),
+                        disabled: busy,
+                      },
+                      { label: "Editar datos", onSelect: () => setEditing(p) },
+                    ]}
+                  />
                 </td>
               </tr>
             ))}
@@ -169,18 +209,39 @@ export function OperationsScreen({ session }: { session: Session }) {
         </button>
       </div>
       {editing ? (
-        <PatientForm
-          key={editing.patientId}
-          patient={editing}
+        <Modal
+          title={`Editar datos de ${editing.fullName}`}
           onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null);
-            void load();
-          }}
-        />
+          hideActions
+          wide
+        >
+          <PatientForm
+            key={editing.patientId}
+            patient={editing}
+            embedded
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              void load();
+            }}
+          />
+        </Modal>
       ) : null}
+      {creating ? (
+        <Modal title="Registrar paciente" onClose={() => setCreating(false)} hideActions wide>
+          <PatientForm
+            embedded
+            onClose={() => setCreating(false)}
+            onSaved={() => {
+              setCreating(false);
+              void load();
+            }}
+          />
+        </Modal>
+      ) : null}
+      {linking ? (
+      <Modal title="Vincular responsable" onClose={() => setLinking(false)} hideActions wide>
       <form className="form" onSubmit={link}>
-        <h2>Vincular responsable</h2>
         <div className="form-grid">
           <PatientSearch
             id="child-id"
@@ -203,12 +264,21 @@ export function OperationsScreen({ session }: { session: Session }) {
           Para retirar el vínculo, elegí al menor y dejá el adulto sin
           seleccionar.
         </p>
-        <button className="btn btn--primary" disabled={busy || !child}>
-          Registrar vínculo verificado
-        </button>
+        <div className="screen-head__actions">
+          <button type="button" className="btn btn--ghost" onClick={() => setLinking(false)}>
+            Cerrar
+          </button>
+          <button className="btn btn--primary" disabled={busy || !child}>
+            Registrar vínculo verificado
+          </button>
+        </div>
       </form>
-      <StaffAppointments key={revision} session={session} />
-      {session.role === "admin" ? <DoctorAdministration /> : null}
+      </Modal>
+      ) : null}
+        </>
+      ) : null}
+      {showTab("turnos") ? <StaffAppointments key={revision} session={session} /> : null}
+      {isAdmin && showTab("profesionales") ? <DoctorAdministration /> : null}
     </section>
   );
 }
