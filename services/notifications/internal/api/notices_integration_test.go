@@ -32,7 +32,7 @@ func (c *currentReservation) Current(context.Context, string, string) (bool, err
 
 type countingMailer struct{ sent atomic.Int32 }
 
-func (m *countingMailer) Send(context.Context, string, string, string) error {
+func (m *countingMailer) Send(context.Context, string, string, string, string) error {
 	m.sent.Add(1)
 	return nil
 }

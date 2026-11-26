@@ -38,7 +38,7 @@ var (
 
 // Mailer es el acceso al proveedor de correo (capa de datos/integracion).
 type Mailer interface {
-	Send(ctx context.Context, to, subject, body string) error
+	Send(ctx context.Context, to, subject, text, html string) error
 }
 
 // RetryDelays son las esperas entre intentos de correo; tras agotarlas el
@@ -143,7 +143,7 @@ func (s *Service) deliver(ctx context.Context, n repository.Notification) {
 	subject, body := Render(n.TemplateID, n.Params)
 	sctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	start := time.Now()
-	err := s.Mailer.Send(sctx, n.Recipient, subject, body)
+	err := s.Mailer.Send(sctx, n.Recipient, subject, body, RenderHTML(n.TemplateID, n.Params))
 	cancel()
 	sendDuration.Observe(time.Since(start).Seconds())
 	s.Breaker.Record(err == nil, now)
