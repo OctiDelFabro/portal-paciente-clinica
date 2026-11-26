@@ -1,5 +1,5 @@
 # ADR-002 — Arquitectura interna de los servicios
-**Decisión D2 · Estado: aceptada e implementada en la Entrega 2.** Turnos usa arquitectura hexagonal; Notificaciones usa arquitectura en capas.
+**Decisión D2 · Estado: aceptada e implementada en la Entrega 2.** Turnos y Médicos usan arquitectura hexagonal; Notificaciones, Pacientes e Historia clínica usan arquitectura en capas.
 
 ## Contexto
 El enunciado exige al menos dos servicios con patrones internos distintos. Los dos servicios operativos de la Entrega 2 tienen problemas diferentes:
@@ -10,9 +10,17 @@ El enunciado exige al menos dos servicios con patrones internos distintos. Los d
 | Servicio | Patrón | Estructura en el repositorio |
 |---|---|---|
 | Turnos | Hexagonal (puertos y adaptadores) | `domain/` reglas puras sin dependencias · `app/` casos de uso y puertos (`Store`, `Tx`, `Directory`) · `adapters/` httpapi, mysqlstore, outbox, directory |
+| Médicos | Hexagonal (puertos y adaptadores) | `domain/` · `app/` casos de uso y puertos · `adapters/` httpapi, mysqlstore, outbox, indexer y opensearch (búsqueda derivada, D6) |
+| Pacientes | En capas | `api/` presentación HTTP → `service/` negocio → `repository/` datos · `config/` |
+| Historia clínica | En capas | `api/` presentación HTTP → `service/` negocio → `repository/` datos (MongoDB) · `access/` política de permisos por rol y vínculo |
 | Notificaciones | En capas | `api/` presentación (HTTP y consumidor AMQP) → `service/` negocio → `repository/` datos y `mailer/` integración SMTP |
+| Gateway | Sin patrón de dominio | Componente de infraestructura Go/Gin: autenticación y enrutamiento |
 
 **Regla de dependencia de Turnos:** `domain` no importa nada del proyecto; `app` importa solo `domain`; los adaptadores implementan los puertos de `app`. Las métricas y el SQL viven en adaptadores, nunca en el dominio.
+
+**Regla de Médicos:** igual que Turnos. Los adaptadores de búsqueda (`indexer`, `opensearch`) son proyecciones derivadas y no fuente de verdad.
+
+**Regla de Pacientes e Historia clínica:** mismas reglas de capas que Notificaciones. Son servicios principalmente CRUD con validaciones y permisos; en Historia clínica la política de acceso se concentra en `access/`, invocada desde `service`.
 
 **Regla de Notificaciones:** cada capa llama solo a la inferior. `service` usa directamente el `repository` concreto; las interfaces existen únicamente donde hay una integración externa que reemplazar o simular (`Mailer`, `Contacts`).
 
@@ -22,9 +30,11 @@ El enunciado exige al menos dos servicios con patrones internos distintos. Los d
 - En Notificaciones, las capas reducen la ceremonia: no hay reglas que aislar de la tecnología, y el contrato HTTP define el comportamiento. Un hexágono sumaría interfaces sin beneficio.
 
 ## Alternativas consideradas
-- **Hexagonal en ambos servicios:** sería consistente, pero no cumple el requisito de patrones distintos y en Notificaciones no aporta.
+- **Hexagonal en todos los servicios:** sería consistente, pero no cumple el requisito de patrones distintos y en los servicios con pocas reglas no aporta.
 - **Capas en Turnos:** acoplaría las reglas de reserva al SQL. La regla de solapamiento quedaría repartida entre el servicio y las consultas.
 - **CQRS en Turnos:** se evalúa para disponibilidad junto con la caché (D7). Hoy no hay un modelo de lectura que lo justifique.
+
+- **Pacientes e Historia clínica en hexágono:** sus reglas (vínculos, permisos) son acotadas y el almacenamiento no es punto de variación; se eligió capas para mantener bajo el costo. Si las reglas de acceso crecen, `access/` es el candidato a extraerse como dominio.
 
 ## Consecuencias
 - Turnos tiene más archivos y una indirección extra (puertos). Se acepta a cambio de poder testear y reemplazar los adaptadores.
@@ -33,5 +43,8 @@ El enunciado exige al menos dos servicios con patrones internos distintos. Los d
 
 ## Referencias
 - Turnos: `services/turnos/internal/{domain,app,adapters}`.
+- Médicos: `services/medicos/internal/{domain,app,adapters}`.
+- Pacientes: `services/pacientes/internal/{api,service,repository,config}`.
+- Historia clínica: `services/historia-clinica/internal/{api,service,repository,access}`.
 - Notificaciones: `services/notifications/internal/{api,service,repository,mailer}`.
 - [Alistair Cockburn — Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/).

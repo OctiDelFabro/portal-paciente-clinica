@@ -199,6 +199,13 @@ services:
     volumes: [rabbitmq-data:/var/lib/rabbitmq]
   redis:
     image: redis:7.4-alpine
+    ports: ["127.0.0.1:6379:6379"]
+  redisinsight:
+    image: redis/redisinsight:latest
+    ports:
+      - "127.0.0.1:5540:5540"
+    depends_on:
+      - redis
   opensearch:
     image: opensearchproject/opensearch:3.0.0
     environment:

@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "Turnos - Cache de disponibilidad (Redis)",
+    "description": "Prueba el cache-aside de Redis sobre GET /doctors/{id}/availability (ADR-007).\n\nCorrer en orden (Collection Runner o a mano):\n1. Primera lectura = MISS: Turnos lee MySQL y guarda availability:v1:{doctorId}:{fecha} en Redis con TTL de 30 s.\n2. Segunda lectura antes de 30 s = HIT: sale de Redis con la misma respuesta.\n3. Metricas: contadores cache_requests_total de la instancia.\n\nLos tests comparan cache_requests_total de /metrics antes y despues de cada request. Se le pega directo a turnos-1 (8081) porque las metricas son por instancia; via gateway el balanceo podria repartir los requests entre turnos-1 y turnos-2.\n\nSi la primera da HIT, la clave ya estaba en cache: espera 30 s o cambia la variable date. La clave se ve en RedisInsight (http://localhost:5540).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "doctorId",
+      "value": "doc-001"
+    },
+    {
+      "key": "date",
+      "value": "",
+      "description": "AAAA-MM-DD. Vacio = manana."
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('date')) {",
+          "  pm.collectionVariables.set('date', new Date(Date.now() + 86400000).toISOString().slice(0, 10));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Disponibilidad - primera lectura (MISS)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const parse = (t) => { const o = { hit: 0, miss: 0, error: 0 }; t.split('\\n').forEach((l) => { const m = l.match(/^cache_requests_total\\{result=\"(\\w+)\"\\} (\\d+)/); if (m) o[m[1]] = Number(m[2]); }); return o; };",
+              "pm.sendRequest(pm.collectionVariables.get('baseUrl') + '/metrics', (err, res) => {",
+              "  pm.collectionVariables.set('before', JSON.stringify(parse(res.text())));",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const parse = (t) => { const o = { hit: 0, miss: 0, error: 0 }; t.split('\\n').forEach((l) => { const m = l.match(/^cache_requests_total\\{result=\"(\\w+)\"\\} (\\d+)/); if (m) o[m[1]] = Number(m[2]); }); return o; };",
+              "const before = JSON.parse(pm.collectionVariables.get('before'));",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('firstBody', pm.response.text());",
+              "pm.sendRequest(pm.collectionVariables.get('baseUrl') + '/metrics', (err, res) => {",
+              "  const after = parse(res.text());",
+              "  const result = after.miss > before.miss ? 'MISS' : after.hit > before.hit ? 'HIT' : after.error > before.error ? 'ERROR' : '?';",
+              "  console.log('Cache:', result, { before, after });",
+              "  pm.test('Cache MISS: leyo MySQL y guardo en Redis (si da HIT, espera 30 s o cambia date)', () => pm.expect(result).to.eql('MISS'));",
+              "});",
+              "console.log('Clave en Redis: availability:v1:' + pm.collectionVariables.get('doctorId') + ':' + pm.collectionVariables.get('date'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/doctors/{{doctorId}}/availability?date={{date}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "doctors",
+            "{{doctorId}}",
+            "availability"
+          ],
+          "query": [
+            {
+              "key": "date",
+              "value": "{{date}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Disponibilidad - segunda lectura (HIT)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const parse = (t) => { const o = { hit: 0, miss: 0, error: 0 }; t.split('\\n').forEach((l) => { const m = l.match(/^cache_requests_total\\{result=\"(\\w+)\"\\} (\\d+)/); if (m) o[m[1]] = Number(m[2]); }); return o; };",
+              "pm.sendRequest(pm.collectionVariables.get('baseUrl') + '/metrics', (err, res) => {",
+              "  pm.collectionVariables.set('before', JSON.stringify(parse(res.text())));",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const parse = (t) => { const o = { hit: 0, miss: 0, error: 0 }; t.split('\\n').forEach((l) => { const m = l.match(/^cache_requests_total\\{result=\"(\\w+)\"\\} (\\d+)/); if (m) o[m[1]] = Number(m[2]); }); return o; };",
+              "const before = JSON.parse(pm.collectionVariables.get('before'));",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Misma respuesta que la primera lectura', () => pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get('firstBody'))));",
+              "pm.sendRequest(pm.collectionVariables.get('baseUrl') + '/metrics', (err, res) => {",
+              "  const after = parse(res.text());",
+              "  const result = after.hit > before.hit ? 'HIT' : after.miss > before.miss ? 'MISS' : after.error > before.error ? 'ERROR' : '?';",
+              "  console.log('Cache:', result, { before, after });",
+              "  pm.test('Cache HIT: respondio desde Redis sin ir a MySQL', () => pm.expect(result).to.eql('HIT'));",
+              "});",
+              "console.log('Clave en Redis: availability:v1:' + pm.collectionVariables.get('doctorId') + ':' + pm.collectionVariables.get('date'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/doctors/{{doctorId}}/availability?date={{date}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "doctors",
+            "{{doctorId}}",
+            "availability"
+          ],
+          "query": [
+            {
+              "key": "date",
+              "value": "{{date}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Metricas de cache (hit/miss/error)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const parse = (t) => { const o = { hit: 0, miss: 0, error: 0 }; t.split('\\n').forEach((l) => { const m = l.match(/^cache_requests_total\\{result=\"(\\w+)\"\\} (\\d+)/); if (m) o[m[1]] = Number(m[2]); }); return o; };",
+              "const m = parse(pm.response.text());",
+              "console.log('cache_requests_total', m);",
+              "pm.test('Expone cache_requests_total', () => pm.expect(pm.response.text()).to.include('cache_requests_total'));",
+              "pm.test('Sin errores de Redis', () => pm.expect(m.error).to.eql(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/metrics",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "metrics"
+          ]
+        }
+      }
+    }
+  ]
+}
