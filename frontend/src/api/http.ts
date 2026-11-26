@@ -40,6 +40,60 @@ export function configureHttp(
 
 const TIMEOUT_MS = 8000;
 
+// A user action (a click, a form submit, editing a field) groups every request
+// it triggers under one X-Correlation-ID and one W3C trace (traceparent with
+// the action's trace ID and a new span ID per request), so the gateway, the
+// services and the events they publish log the same correlation_id and
+// trace_id, and Jaeger shows the whole action as one trace. The action stays
+// open ACTION_WINDOW_MS after the gesture and after each of its requests starts
+// or finishes, which covers reloads chained after a mutation. Background
+// polling outside that window gets fresh IDs from the gateway.
+const ACTION_WINDOW_MS = 3000;
+type Action = { id: string; traceId: string; until: number };
+let action: Action | null = null;
+
+function randomHex(bytes: number): string {
+  const b = crypto.getRandomValues(new Uint8Array(bytes));
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+function newId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const h = randomHex(16).split("");
+  h[12] = "4";
+  h[16] = "89ab"[Number.parseInt(h[16], 16) & 3];
+  const s = h.join("");
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
+}
+
+/** Opens a new user action; following requests share its correlation and trace IDs. */
+export function startAction(): string {
+  action = { id: newId(), traceId: randomHex(16), until: Date.now() + ACTION_WINDOW_MS };
+  return action.id;
+}
+
+function currentAction(): Action | null {
+  return action && Date.now() < action.until ? action : null;
+}
+
+function extend(a: Action): void {
+  a.until = Math.max(a.until, Date.now() + ACTION_WINDOW_MS);
+}
+
+/**
+ * Starts a new action on page load, on each user gesture and on back/forward
+ * navigation. Call once at startup.
+ */
+export function trackUserActions(): void {
+  startAction();
+  const onGesture = (e: Event) => {
+    if (e.isTrusted) startAction();
+  };
+  for (const type of ["click", "submit", "change", "input"])
+    document.addEventListener(type, onGesture, { capture: true, passive: true });
+  window.addEventListener("popstate", onGesture);
+}
+
 export async function request<T>(
   method: string,
   path: string,
@@ -49,6 +103,12 @@ export async function request<T>(
   const headers: Record<string, string> = { Accept: "application/json" };
   const token = tokenSource();
   if (token) headers.Authorization = `Bearer ${token}`;
+  const act = currentAction();
+  if (act) {
+    headers["X-Correlation-ID"] = act.id;
+    headers.traceparent = `00-${act.traceId}-${randomHex(8)}-01`;
+    extend(act);
+  }
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -106,6 +166,8 @@ export async function request<T>(
     );
   } finally {
     window.clearTimeout(timer);
+    // Requests chained after this one (reload after a booking) join the action.
+    if (act && action === act) extend(act);
   }
 }
 

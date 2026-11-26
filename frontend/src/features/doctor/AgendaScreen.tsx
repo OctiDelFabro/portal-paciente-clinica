@@ -17,6 +17,7 @@ export function AgendaScreen({ doctorId }: { doctorId: string }) {
   const names = usePatientNames(items.map((a) => a.patientId));
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [configuring, setConfiguring] = useState<"horarios" | "excepciones" | null>(null);
 
   return (
     <section className="single" aria-labelledby="agenda-title">
@@ -30,16 +31,25 @@ export function AgendaScreen({ doctorId }: { doctorId: string }) {
             clínica del paciente.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn--ghost"
-          onClick={() => void refresh()}
-        >
-          <RefreshCw size={16} aria-hidden="true" /> Actualizar
-        </button>
+        <div className="screen-head__actions">
+          <button type="button" className="btn btn--secondary" onClick={() => setConfiguring("horarios")}>
+            Mis horarios
+          </button>
+          <button type="button" className="btn btn--secondary" onClick={() => setConfiguring("excepciones")}>
+            Excepciones de horario
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={() => void refresh()}>
+            <RefreshCw size={16} aria-hidden="true" /> Actualizar
+          </button>
+        </div>
       </header>
 
-      <DoctorSchedule doctorId={doctorId} onChanged={() => void refresh()} />
+      <DoctorSchedule
+        doctorId={doctorId}
+        open={configuring}
+        onClose={() => setConfiguring(null)}
+        onChanged={() => void refresh()}
+      />
       {state.kind === "error" ? (
         <Notice
           tone={state.unavailable ? "alert" : "error"}

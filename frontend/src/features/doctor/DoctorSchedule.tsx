@@ -3,6 +3,7 @@ import { turnos } from "../../api/endpoints";
 import type { AgendaBlock, DoctorSchedule as Schedule } from "../../api/types";
 import { formatDay, formatTime } from "../../format";
 import { Notice } from "../../ui/Notice";
+import { Modal } from "../../ui/Modal";
 
 const DAYS = [
   "Domingo",
@@ -16,9 +17,14 @@ const DAYS = [
 export function DoctorSchedule({
   doctorId,
   onChanged,
+  open,
+  onClose,
 }: {
   doctorId: string;
   onChanged: () => void;
+  /** Which dialog to show: "horarios" (Mis horarios) or "excepciones"; null hides both. */
+  open: "horarios" | "excepciones" | null;
+  onClose: () => void;
 }) {
   const [schedule, setSchedule] = useState<Schedule | null>(null),
     [blocks, setBlocks] = useState<AgendaBlock[]>([]),
@@ -105,16 +111,17 @@ export function DoctorSchedule({
       setBusy(false);
     }
   }
+  if (!open) return null;
   return (
-    <details className="agenda-settings">
-      <summary>Configurar horarios y bloquear agenda</summary>
+    <Modal title={open === "horarios" ? "Mis horarios" : "Excepciones de horario"} onClose={onClose} hideActions wide>
+      <div>
       {error ? (
         <Notice tone="error" title="Revisá la agenda">
           {error}
         </Notice>
       ) : null}
       {message ? <Notice tone="alert" title={message} /> : null}
-      {schedule ? (
+      {open === "horarios" && schedule ? (
         <form className="form" onSubmit={save}>
           <h2>Horarios de atención</h2>
           <fieldset>
@@ -197,6 +204,8 @@ export function DoctorSchedule({
           </button>
         </form>
       ) : null}
+      {open === "excepciones" ? (
+      <>
       <form className="form" onSubmit={block}>
         <h2>Bloquear un período</h2>
         <p>
@@ -269,6 +278,9 @@ export function DoctorSchedule({
           ))}
         </ul>
       )}
-    </details>
+      </>
+      ) : null}
+      </div>
+    </Modal>
   );
 }

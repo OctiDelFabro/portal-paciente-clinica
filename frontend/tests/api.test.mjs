@@ -166,3 +166,34 @@ test("catalog loads every matching page before the screen orders availability", 
   assert.equal(calls[0].searchParams.get("sort"), "name");
   assert.equal(calls[1].searchParams.get("page"), "2");
 });
+test("requests inside a user action share one X-Correlation-ID; others send none", async () => {
+  const sent = [];
+  const traces = [];
+  globalThis.fetch = async (_url, init) => {
+    sent.push(init.headers["X-Correlation-ID"]);
+    traces.push(init.headers.traceparent);
+    return json({ specialties: [] });
+  };
+  const id = api.startAction();
+  await api.medicos.specialties();
+  await api.medicos.specialties();
+  assert.deepEqual(sent, [id, id]);
+  const parts = traces.map((t) => t.match(/^00-([0-9a-f]{32})-([0-9a-f]{16})-01$/));
+  assert.ok(parts[0] && parts[1], `bad traceparent ${traces}`);
+  assert.equal(parts[0][1], parts[1][1], "same trace for the whole action");
+  assert.notEqual(parts[0][2], parts[1][2], "new span per request");
+  const next = api.startAction();
+  assert.notEqual(next, id);
+  await api.medicos.specialties();
+  assert.equal(sent.at(-1), next);
+  assert.notEqual(traces.at(-1).split("-")[1], parts[0][1], "new action, new trace");
+  const realNow = Date.now;
+  Date.now = () => realNow() + 10_000;
+  try {
+    await api.medicos.specialties();
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(sent.at(-1), undefined);
+  assert.equal(traces.at(-1), undefined);
+});

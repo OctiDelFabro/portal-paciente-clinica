@@ -53,14 +53,18 @@ func Middleware(service string, mux *http.ServeMux) http.Handler {
 		httpRequests.WithLabelValues(service, route, r.Method, strconv.Itoa(rec.status)).Inc()
 		httpDuration.WithLabelValues(service, route, r.Method).Observe(elapsed.Seconds())
 		level := slog.LevelInfo
-		if rec.status >= 500 {
+		switch {
+		case rec.status >= 500:
 			level = slog.LevelError
+		case isProbe(r):
+			// Prometheus y los health checks llaman cada pocos segundos: solo con LOG_LEVEL=debug.
+			level = slog.LevelDebug
 		}
 		slog.Log(r.Context(), level, "http request", "event", "http.request", "route", route, "method", r.Method,
 			"status", rec.status, "duration_ms", elapsed.Milliseconds())
 	})
 	traced := otelhttp.NewHandler(measured, service, otelhttp.WithFilter(func(r *http.Request) bool {
-		return r.URL.Path != "/healthz" && r.URL.Path != "/metrics"
+		return !isProbe(r)
 	}))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get(CorrelationHeader)
@@ -70,6 +74,11 @@ func Middleware(service string, mux *http.ServeMux) http.Handler {
 		w.Header().Set(CorrelationHeader, id)
 		traced.ServeHTTP(w, r.WithContext(WithCorrelationID(r.Context(), id)))
 	})
+}
+
+// isProbe identifica las llamadas automaticas de monitoreo, que no son acciones de usuarios.
+func isProbe(r *http.Request) bool {
+	return r.URL.Path == "/healthz" || r.URL.Path == "/metrics"
 }
 
 // MetricsHandler expone el registro de Prometheus.
