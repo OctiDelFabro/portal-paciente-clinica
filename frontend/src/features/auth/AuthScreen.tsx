@@ -2,11 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { pacientes } from '../../api/endpoints';
 import { ApiError } from '../../api/http';
 import { decodeSession, type Session } from '../../session';
+import { DatePicker } from '../../ui/DatePicker';
 import { Notice } from '../../ui/Notice';
 
 type Mode = 'login' | 'register';
 
-export function AuthScreen({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
+export type SignedInHandler = (s: Session, opts?: { newAccount?: boolean }) => void;
+
+export function AuthScreen({ onSignedIn }: { onSignedIn: SignedInHandler }) {
   const [mode, setMode] = useState<Mode>('login');
   const [registered, setRegistered] = useState(false);
 
@@ -59,6 +62,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (s: Session) => void })
           <LoginForm onSignedIn={onSignedIn} />
         ) : (
           <RegisterForm
+            onSignedIn={onSignedIn}
             onRegistered={() => {
               setRegistered(true);
               setMode('login');
@@ -70,7 +74,15 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (s: Session) => void })
   );
 }
 
-function LoginForm({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
+async function signIn(email: string, password: string): Promise<Session> {
+  const res = await pacientes.login(email, password);
+  const name = res.user?.fullName ?? res.patient?.fullName ?? email;
+  const session = decodeSession(res.accessToken, name);
+  if (!session) throw new ApiError(502, 'BAD_TOKEN', 'El servidor devolvió una sesión inválida.');
+  return session;
+}
+
+function LoginForm({ onSignedIn }: { onSignedIn: SignedInHandler }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,11 +93,7 @@ function LoginForm({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await pacientes.login(email.trim(), password);
-      const name = res.user?.fullName ?? res.patient?.fullName ?? email;
-      const session = decodeSession(res.accessToken, name);
-      if (!session) throw new ApiError(502, 'BAD_TOKEN', 'El servidor devolvió una sesión inválida.');
-      onSignedIn(session);
+      onSignedIn(await signIn(email.trim(), password));
     } catch (err) {
       setError(loginMessage(err));
     } finally {
@@ -129,50 +137,128 @@ function loginMessage(err: unknown): string {
   return err.message;
 }
 
-function RegisterForm({ onRegistered }: { onRegistered: () => void }) {
-  const [form, setForm] = useState({ fullName: '', documentNumber: '', birthDate: '', email: '', password: '' });
+type RegisterValues = { fullName: string; documentNumber: string; birthDate: string; email: string; password: string };
+type RegisterErrors = Partial<Record<keyof RegisterValues, string>>;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateRegister(f: RegisterValues): RegisterErrors {
+  const errors: RegisterErrors = {};
+  if (!f.fullName.trim()) errors.fullName = 'Ingresá tu nombre y apellido.';
+  const dni = f.documentNumber.trim();
+  if (!dni) errors.documentNumber = 'Ingresá tu DNI.';
+  else if (!/^[A-Za-z0-9]{6,20}$/.test(dni)) errors.documentNumber = 'El DNI tiene entre 6 y 20 letras o números.';
+  if (!f.birthDate) errors.birthDate = 'Elegí tu fecha de nacimiento.';
+  if (!f.email.trim()) errors.email = 'Ingresá tu correo electrónico.';
+  else if (!EMAIL_RE.test(f.email.trim())) errors.email = 'Revisá el formato del correo.';
+  if (!f.password) errors.password = 'Ingresá una contraseña.';
+  else if (f.password.length < 8) errors.password = 'La contraseña tiene que tener al menos 8 caracteres.';
+  return errors;
+}
+
+function RegisterForm({ onRegistered, onSignedIn }: { onRegistered: () => void; onSignedIn: SignedInHandler }) {
+  const [form, setForm] = useState<RegisterValues>({ fullName: '', documentNumber: '', birthDate: '', email: '', password: '' });
+  const [errors, setErrors] = useState<RegisterErrors>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  // Editing a field clears its own error; the rest stay until the next submit.
+  const clearError = (key: keyof RegisterValues) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  const set = (key: keyof RegisterValues) => (e: { target: { value: string } }) => {
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+    clearError(key);
+  };
   const shortPassword = form.password.length > 0 && form.password.length < 8;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const found = validateRegister(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     setBusy(true);
     setError(null);
+    const email = form.email.trim();
     try {
-      await pacientes.register({ ...form, email: form.email.trim(), fullName: form.fullName.trim() });
-      onRegistered();
+      await pacientes.register({ ...form, email, fullName: form.fullName.trim() });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'EMAIL_TAKEN') setError('Ya existe una cuenta con ese correo. Ingresá con tu contraseña.');
       else if (err instanceof ApiError && err.unavailable) setError('El registro no responde ahora. Intentá en unos segundos.');
       else setError(err instanceof ApiError ? err.message : 'No pudimos crear la cuenta.');
+      setBusy(false);
+      return;
+    }
+    // Account created: sign in straight away. If that fails, fall back to the login tab.
+    try {
+      onSignedIn(await signIn(email, form.password), { newAccount: true });
+    } catch {
+      onRegistered();
     } finally {
       setBusy(false);
     }
   }
 
-  const complete = Object.values(form).every((v) => v.trim() !== '') && !shortPassword;
-
   return (
     <form className="form" onSubmit={submit} noValidate>
       <div className="field">
         <label htmlFor="reg-name">Nombre y apellido</label>
-        <input id="reg-name" autoComplete="name" required value={form.fullName} onChange={set('fullName')} />
+        <input
+          id="reg-name"
+          autoComplete="name"
+          required
+          value={form.fullName}
+          onChange={set('fullName')}
+          aria-invalid={errors.fullName ? true : undefined}
+          aria-describedby={errors.fullName ? 'reg-name-error' : undefined}
+        />
+        {errors.fullName ? <p id="reg-name-error" className="field__hint field__hint--error">{errors.fullName}</p> : null}
       </div>
       <div className="form__row">
         <div className="field">
           <label htmlFor="reg-dni">DNI</label>
-          <input id="reg-dni" inputMode="numeric" required value={form.documentNumber} onChange={set('documentNumber')} />
+          <input
+            id="reg-dni"
+            inputMode="numeric"
+            required
+            value={form.documentNumber}
+            onChange={set('documentNumber')}
+            aria-invalid={errors.documentNumber ? true : undefined}
+            aria-describedby={errors.documentNumber ? 'reg-dni-error' : undefined}
+          />
+          {errors.documentNumber ? <p id="reg-dni-error" className="field__hint field__hint--error">{errors.documentNumber}</p> : null}
         </div>
         <div className="field">
           <label htmlFor="reg-birth">Fecha de nacimiento</label>
-          <input id="reg-birth" type="date" required value={form.birthDate} onChange={set('birthDate')} />
+          <DatePicker
+            id="reg-birth"
+            align="end"
+            invalid={Boolean(errors.birthDate)}
+            value={form.birthDate}
+            onChange={(birthDate) => {
+              setForm((f) => ({ ...f, birthDate }));
+              clearError('birthDate');
+            }}
+          />
+          {errors.birthDate ? <p className="field__hint field__hint--error">{errors.birthDate}</p> : null}
         </div>
       </div>
       <div className="field">
         <label htmlFor="reg-email">Correo electrónico</label>
-        <input id="reg-email" type="email" autoComplete="email" required value={form.email} onChange={set('email')} />
+        <input
+          id="reg-email"
+          type="email"
+          autoComplete="email"
+          required
+          value={form.email}
+          onChange={set('email')}
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? 'reg-email-error' : undefined}
+        />
+        {errors.email ? <p id="reg-email-error" className="field__hint field__hint--error">{errors.email}</p> : null}
       </div>
       <div className="field">
         <label htmlFor="reg-password">Contraseña</label>
@@ -183,16 +269,16 @@ function RegisterForm({ onRegistered }: { onRegistered: () => void }) {
           required
           minLength={8}
           aria-describedby="reg-password-hint"
-          aria-invalid={shortPassword || undefined}
+          aria-invalid={errors.password || shortPassword ? true : undefined}
           value={form.password}
           onChange={set('password')}
         />
-        <p id="reg-password-hint" className={`field__hint${shortPassword ? ' field__hint--error' : ''}`}>
-          Mínimo 8 caracteres.
+        <p id="reg-password-hint" className={`field__hint${errors.password || shortPassword ? ' field__hint--error' : ''}`}>
+          {errors.password ?? 'Mínimo 8 caracteres.'}
         </p>
       </div>
       {error ? <p className="form__error" role="alert">{error}</p> : null}
-      <button className="btn btn--primary btn--block" type="submit" disabled={busy || !complete}>
+      <button className="btn btn--primary btn--block" type="submit" disabled={busy}>
         {busy ? 'Creando cuenta…' : 'Crear cuenta'}
       </button>
     </form>

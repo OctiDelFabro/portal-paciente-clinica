@@ -501,6 +501,246 @@ textarea {
   color: var(--danger);
 }
 
+/* Modal ---------------------------------------------------------------------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(10, 12, 14, 0.55);
+}
+
+.modal {
+  width: min(460px, 100%);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+}
+
+.modal__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.modal__body {
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Date picker (custom, replaces the native date input) ----------------------- */
+
+.datepicker {
+  position: relative;
+  min-width: 0;
+}
+
+.datepicker__trigger {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out);
+}
+
+.datepicker__trigger:hover {
+  border-color: var(--steel-light);
+}
+
+.datepicker__trigger[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.datepicker__trigger:focus-visible {
+  border-color: var(--ink);
+  outline: 2px solid var(--alert);
+  outline-offset: 0;
+}
+
+.datepicker__trigger svg {
+  flex: none;
+  color: var(--steel);
+}
+
+.datepicker__placeholder {
+  color: #6b7178;
+}
+
+.datepicker__pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: 292px;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+}
+
+.datepicker__pop--end {
+  left: auto;
+  right: 0;
+}
+
+.datepicker__head {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.datepicker__nav {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.datepicker__nav:hover:not(:disabled),
+.datepicker__title:hover {
+  background: var(--danger-soft);
+}
+
+.datepicker__nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.datepicker__titles {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.datepicker__title {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.datepicker__title.is-active {
+  background: var(--danger-soft);
+}
+
+.datepicker__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  justify-items: center;
+}
+
+.datepicker__weekdays span {
+  font-size: 12px;
+  color: var(--text-2);
+  padding-bottom: 4px;
+}
+
+.datepicker__day {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.datepicker__day:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.datepicker__day.is-today {
+  box-shadow: inset 0 0 0 1px var(--steel);
+}
+
+.datepicker__day.is-selected,
+.datepicker__day.is-selected:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.datepicker__day:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.datepicker__monthgrid,
+.datepicker__yearlist {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.datepicker__monthgrid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.datepicker__yearlist {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.datepicker__month,
+.datepicker__year {
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.datepicker__month:hover,
+.datepicker__year:hover {
+  background: var(--danger-soft);
+}
+
+.datepicker__month.is-selected,
+.datepicker__year.is-selected {
+  background: var(--ink);
+  color: var(--surface);
+}
+
 .input-icon {
   position: relative;
 }

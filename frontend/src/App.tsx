@@ -8,6 +8,7 @@ import { HistoryScreen } from "./features/history/HistoryScreen";
 import { SearchScreen } from "./features/search/SearchScreen";
 import { loadSession, saveSession, type Session } from "./session";
 import { Rail, type View } from "./ui/Rail";
+import { Modal } from "./ui/Modal";
 import {
   PatientProvider,
   PatientPicker,
@@ -35,6 +36,7 @@ export function App() {
   const [view, setView] = useState<View>(() =>
     session ? viewFromHash(session) : "search",
   );
+  const [showPendingNotice, setShowPendingNotice] = useState(false);
 
   const signOut = useCallback(() => {
     saveSession(null);
@@ -61,9 +63,10 @@ export function App() {
   if (!session) {
     return (
       <AuthScreen
-        onSignedIn={(s) => {
+        onSignedIn={(s, opts) => {
           saveSession(s);
           setSession(s);
+          setShowPendingNotice(Boolean(opts?.newAccount));
           const initial =
             s.role === "doctor"
               ? "agenda"
@@ -98,6 +101,12 @@ export function App() {
         <PatientPicker />
         <Screens session={session} view={view} />
       </main>
+      {showPendingNotice ? (
+        <Modal title="Cuenta creada, pendiente de verificación" onClose={() => setShowPendingNotice(false)}>
+          Ya estás adentro. Podés buscar profesionales, pero Recepción tiene que verificar tus datos antes de que puedas
+          reservar.
+        </Modal>
+      ) : null}
     </div>
   );
   return session.role === "patient" ? (
