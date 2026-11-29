@@ -109,7 +109,7 @@ func availabilityQuery(svc *app.Service) (app.AvailabilityQuery, func()) {
 		slog.Info("availability cache disabled", "event", "cache.disabled")
 		return svc, func() {}
 	}
-	cache := rediscache.New(env("REDIS_ADDR", "127.0.0.1:6379"), svc)
+	cache := rediscache.NewAuth(env("REDIS_ADDR", "127.0.0.1:6379"), os.Getenv("REDIS_PASSWORD"), svc)
 	svc.Cache = cache
 	return cache, func() { _ = cache.Close() }
 }

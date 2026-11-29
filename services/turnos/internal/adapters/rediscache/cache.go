@@ -44,8 +44,14 @@ type Cache struct {
 // New connects lazily to addr; a Redis that is down at start-up only
 // produces cache errors and MySQL reads.
 func New(addr string, next app.AvailabilityQuery) *Cache {
+	return NewAuth(addr, "", next)
+}
+
+// NewAuth is New for a Redis protected with requirepass; an empty password
+// means no AUTH (local development).
+func NewAuth(addr, password string, next app.AvailabilityQuery) *Cache {
 	return &Cache{Next: next, client: redis.NewClient(&redis.Options{
-		Addr: addr, DialTimeout: Timeout, ReadTimeout: Timeout, WriteTimeout: Timeout, PoolTimeout: Timeout,
+		Addr: addr, Password: password, DialTimeout: Timeout, ReadTimeout: Timeout, WriteTimeout: Timeout, PoolTimeout: Timeout,
 		ContextTimeoutEnabled: true, MaxRetries: -1, // a retry would exceed the 100 ms budget
 	})}
 }

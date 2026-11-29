@@ -1,9 +1,42 @@
 # Hostinger VPS overlay. Traefik terminates HTTPS for the portal and the
 # partner API. Internal portal API routes are proxied only to the authenticated
 # gateway listener; partner routes stay on the restricted public listener.
+#
+# Paneles de herramientas (Mailpit, Jaeger, Prometheus, Grafana, RabbitMQ y
+# RedisInsight): un subdominio por panel, HTTPS con Let's Encrypt y, delante,
+# una cadena de middlewares de Traefik: allowlist de IP (opcional), rate limit,
+# cabeceras de seguridad y basicauth. Ningun puerto nuevo se publica en el host
+# y los 127.0.0.1 de compose.yaml no cambian. Ver docs/PANELES-PUBLICOS.md.
+x-panels-chain: &panels-chain "panels-ipallow@docker,panels-ratelimit@docker,panels-headers@docker,panels-auth@docker"
+# RabbitMQ queda sin basicauth: su UI de gestion usa la cabecera Authorization
+# para su propio login, y un basicauth delante la pisa y rompe la consola.
+x-panels-chain-own-login: &panels-chain-own-login "panels-ipallow@docker,panels-ratelimit@docker,panels-headers@docker"
 services:
   gateway:
     labels:
+      # --- Middlewares compartidos de los paneles (provider docker, alcance global) ---
+      traefik.http.middlewares.panels-https.redirectscheme.scheme: https
+      traefik.http.middlewares.panels-https.redirectscheme.permanent: "true"
+      # Vacio = sin restriccion (0.0.0.0/0 y ::/0). Lista CIDR separada por comas.
+      traefik.http.middlewares.panels-ipallow.ipallowlist.sourcerange: "${PANELS_ALLOWED_IPS:-0.0.0.0/0,::/0}"
+      # Por IP de origen: ${PANELS_RATE_AVERAGE} pedidos por minuto, rafaga ${PANELS_RATE_BURST}.
+      traefik.http.middlewares.panels-ratelimit.ratelimit.average: "${PANELS_RATE_AVERAGE:-300}"
+      traefik.http.middlewares.panels-ratelimit.ratelimit.period: 1m
+      traefik.http.middlewares.panels-ratelimit.ratelimit.burst: "${PANELS_RATE_BURST:-100}"
+      traefik.http.middlewares.panels-headers.headers.stsseconds: "31536000"
+      traefik.http.middlewares.panels-headers.headers.stsincludesubdomains: "false"
+      traefik.http.middlewares.panels-headers.headers.contenttypenosniff: "true"
+      # SAMEORIGIN y no DENY: la vista previa de Mailpit se muestra en un iframe propio.
+      traefik.http.middlewares.panels-headers.headers.customframeoptionsvalue: SAMEORIGIN
+      traefik.http.middlewares.panels-headers.headers.contentsecuritypolicy: "frame-ancestors 'self'"
+      traefik.http.middlewares.panels-headers.headers.referrerpolicy: no-referrer
+      traefik.http.middlewares.panels-headers.headers.permissionspolicy: "camera=(), microphone=(), geolocation=()"
+      traefik.http.middlewares.panels-headers.headers.customresponseheaders.X-Robots-Tag: "noindex, nofollow"
+      # Usuarios en formato htpasswd (bcrypt) desde .env; removeheader evita que el
+      # Authorization del panel llegue al servicio (Grafana lo trataria como su login).
+      traefik.http.middlewares.panels-auth.basicauth.users: "${PANELS_BASIC_AUTH_USERS:?Definir PANELS_BASIC_AUTH_USERS (htpasswd -nbB, ver .env.example)}"
+      traefik.http.middlewares.panels-auth.basicauth.removeheader: "true"
+      traefik.http.middlewares.panels-auth.basicauth.realm: "Paneles internos"
       traefik.enable: "true"
       traefik.docker.network: portal-paciente-clinica_default
       traefik.http.routers.turnos-public.rule: "Host(`${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}`) && (PathPrefix(`/v1`) || Path(`/healthz`))"
@@ -31,3 +64,124 @@ services:
   opensearch:
     # Keep its native/JVM memory bounded on the shared 8 GiB VPS.
     mem_limit: 1536m
+
+  # --- Redis con contrasena (requirepass); Turnos la recibe como REDIS_PASSWORD ---
+  redis:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Definir REDIS_PASSWORD (32+ caracteres aleatorios)}
+    command: ["sh", "-c", 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+  turnos-1:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Definir REDIS_PASSWORD (32+ caracteres aleatorios)}
+  turnos-2:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Definir REDIS_PASSWORD (32+ caracteres aleatorios)}
+  redisinsight:
+    environment:
+      # Cifra en disco las credenciales de Redis que se guardan en la UI.
+      RI_ENCRYPTION_KEY: ${REDISINSIGHT_ENCRYPTION_KEY:?Definir REDISINSIGHT_ENCRYPTION_KEY}
+    volumes: [redisinsight-data:/data]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: portal-paciente-clinica_default
+      traefik.http.routers.panel-redis.rule: "Host(`redis.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-redis.entrypoints: websecure
+      traefik.http.routers.panel-redis.tls.certresolver: letsencrypt
+      traefik.http.routers.panel-redis.middlewares: *panels-chain
+      traefik.http.routers.panel-redis.service: panel-redis
+      traefik.http.services.panel-redis.loadbalancer.server.port: "5540"
+      traefik.http.routers.panel-redis-http.rule: "Host(`redis.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-redis-http.entrypoints: web
+      traefik.http.routers.panel-redis-http.middlewares: panels-https@docker
+      traefik.http.routers.panel-redis-http.service: noop@internal
+
+  # --- RabbitMQ: usuario propio (localuser, nunca guest) con clave fuerte obligatoria ---
+  rabbitmq:
+    environment:
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Definir RABBITMQ_PASSWORD (32+ caracteres aleatorios)}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: portal-paciente-clinica_default
+      traefik.http.routers.panel-rabbit.rule: "Host(`rabbit.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-rabbit.entrypoints: websecure
+      traefik.http.routers.panel-rabbit.tls.certresolver: letsencrypt
+      traefik.http.routers.panel-rabbit.middlewares: *panels-chain-own-login
+      traefik.http.routers.panel-rabbit.service: panel-rabbit
+      traefik.http.services.panel-rabbit.loadbalancer.server.port: "15672"
+      traefik.http.routers.panel-rabbit-http.rule: "Host(`rabbit.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-rabbit-http.entrypoints: web
+      traefik.http.routers.panel-rabbit-http.middlewares: panels-https@docker
+      traefik.http.routers.panel-rabbit-http.service: noop@internal
+
+  # --- Grafana: sin acceso anonimo ni registro, URL publica propia ---
+  grafana:
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_SERVER_ROOT_URL: https://grafana.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: portal-paciente-clinica_default
+      traefik.http.routers.panel-grafana.rule: "Host(`grafana.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-grafana.entrypoints: websecure
+      traefik.http.routers.panel-grafana.tls.certresolver: letsencrypt
+      traefik.http.routers.panel-grafana.middlewares: *panels-chain
+      traefik.http.routers.panel-grafana.service: panel-grafana
+      traefik.http.services.panel-grafana.loadbalancer.server.port: "3000"
+      traefik.http.routers.panel-grafana-http.rule: "Host(`grafana.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-grafana-http.entrypoints: web
+      traefik.http.routers.panel-grafana-http.middlewares: panels-https@docker
+      traefik.http.routers.panel-grafana-http.service: noop@internal
+
+  mailpit:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: portal-paciente-clinica_default
+      traefik.http.routers.panel-mail.rule: "Host(`mail.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-mail.entrypoints: websecure
+      traefik.http.routers.panel-mail.tls.certresolver: letsencrypt
+      traefik.http.routers.panel-mail.middlewares: *panels-chain
+      traefik.http.routers.panel-mail.service: panel-mail
+      traefik.http.services.panel-mail.loadbalancer.server.port: "8025"
+      traefik.http.routers.panel-mail-http.rule: "Host(`mail.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-mail-http.entrypoints: web
+      traefik.http.routers.panel-mail-http.middlewares: panels-https@docker
+      traefik.http.routers.panel-mail-http.service: noop@internal
+
+  jaeger:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: portal-paciente-clinica_default
+      traefik.http.routers.panel-jaeger.rule: "Host(`jaeger.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-jaeger.entrypoints: websecure
+      traefik.http.routers.panel-jaeger.tls.certresolver: letsencrypt
+      traefik.http.routers.panel-jaeger.middlewares: *panels-chain
+      traefik.http.routers.panel-jaeger.service: panel-jaeger
+      traefik.http.services.panel-jaeger.loadbalancer.server.port: "16686"
+      traefik.http.routers.panel-jaeger-http.rule: "Host(`jaeger.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-jaeger-http.entrypoints: web
+      traefik.http.routers.panel-jaeger-http.middlewares: panels-https@docker
+      traefik.http.routers.panel-jaeger-http.service: noop@internal
+
+  prometheus:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: portal-paciente-clinica_default
+      traefik.http.routers.panel-prometheus.rule: "Host(`prometheus.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-prometheus.entrypoints: websecure
+      traefik.http.routers.panel-prometheus.tls.certresolver: letsencrypt
+      traefik.http.routers.panel-prometheus.middlewares: *panels-chain
+      traefik.http.routers.panel-prometheus.service: panel-prometheus
+      traefik.http.services.panel-prometheus.loadbalancer.server.port: "9090"
+      traefik.http.routers.panel-prometheus-http.rule: "Host(`prometheus.${PANELS_BASE_DOMAIN:-${TURNOS_PUBLIC_HOST:?Definir TURNOS_PUBLIC_HOST}}`)"
+      traefik.http.routers.panel-prometheus-http.entrypoints: web
+      traefik.http.routers.panel-prometheus-http.middlewares: panels-https@docker
+      traefik.http.routers.panel-prometheus-http.service: noop@internal
+
+volumes:
+  redisinsight-data:
