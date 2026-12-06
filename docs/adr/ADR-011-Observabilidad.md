@@ -1,5 +1,5 @@
 # ADR-011 — Observabilidad
-**Decisión D11 · Estado: implementada.** Logs JSON correlacionados, métricas Prometheus, trazas OpenTelemetry en Jaeger y un tablero Grafana. Alertas y agregación de logs quedan pendientes (ver Pendientes).
+**Decisión D11 · Estado: implementada.** Logs JSON correlacionados, métricas Prometheus, trazas OpenTelemetry en Jaeger y un tablero Grafana. Alertas de Prometheus configuradas; la agregación de logs queda pendiente (ver Pendientes).
 
 ## Criterio
 **Cada señal existe porque responde una pregunta concreta o dispara una decisión.** Si una métrica o un campo de log no cumple eso, no se guarda. También se descarta lo que expone datos de salud o genera series sin límite.
@@ -75,12 +75,15 @@ El contexto de traza se guarda junto con el evento en la outbox y en la fila de 
 ## Tablero y alertas
 Grafana provisionado (`infra/grafana/dashboards/portal-overview.json`) con un panel por pregunta de la tabla de métricas.
 
-Alertas propuestas para la presentación final:
+Alertas configuradas en `infra/alerts.yml` (Prometheus, http://127.0.0.1:9090/alerts), además de `ServicioCaido` (`up == 0`) e `InstanciaFueraDelBalanceador` (`gateway_upstream_healthy == 0`):
 - 5xx > 2 % durante 5 min.
-- p95 de reserva > 500 ms durante 10 min.
 - `outbox_oldest_age_seconds` > 60.
 - `notifications_dlq_depth` > 0.
 - `email_circuit_open` = 1 durante más de 2 min.
+- p95 de latencia > 1 s durante 5 min (`LatenciaP95Alta`).
+- RabbitMQ con más de 100 mensajes listos (`ColaRabbitAcumulada`), base caída (`BaseDeDatosCaida`: MySQL, Mongo o Redis) y MySQL con más del 80 % de conexiones.
+
+**Alertmanager** (`infra/alertmanager.yml`, http://127.0.0.1:9093) agrupa las alertas y las envía por correo a Mailpit (http://127.0.0.1:8025). Una alerta `ServicioCaido` inhibe las de severidad `warning` del mismo job. Prometheus guarda sus datos en un volumen (retención 15 días) y se recarga con `POST /-/reload`. La infraestructura se mide con el plugin `rabbitmq_prometheus` y los exporters de Redis, MySQL y MongoDB (jobs `rabbitmq`, `redis`, `mysql`, `mongodb`).
 
 ## Alternativas consideradas
 - **Logs de texto libre:** más simples, pero no se pueden filtrar por `correlation_id` ni contar eventos.
@@ -88,4 +91,4 @@ Alertas propuestas para la presentación final:
 - **Etiquetar métricas por paciente:** se descarta por cardinalidad y privacidad; los casos puntuales se buscan en logs y trazas.
 
 ## Pendientes
-Agregación de logs (Loki o equivalente) y reglas de alerta en Prometheus/Grafana: las alertas de la sección anterior siguen como propuesta, no están configuradas.
+Agregación de logs (Loki o equivalente). OpenSearch no tiene exporter. Alertmanager notifica solo por correo a Mailpit: en producción haría falta un receptor real (SMTP externo, Slack o similar).

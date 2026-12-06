@@ -1,5 +1,5 @@
 # ADR-007 — Caché
-**Decisión D7 · Estado: aceptada e implementada. Las cifras k6 son antecedentes reportados, sin reejecución validada (ver [VERIFICACION](../VERIFICACION.md#mediciones-anteriores)).** Redis cachea la disponibilidad de un médico por día, leída en Turnos. Vigencia de 30 s e invalidación explícita al reservar o cancelar.
+**Decisión D7 · Estado: aceptada e implementada. Medida con k6 el 04/12/2026; salidas crudas en [`docs/evidence/k6/`](../evidence/k6).** Redis cachea la disponibilidad de un médico por día, leída en Turnos. Vigencia de 30 s e invalidación explícita al reservar o cancelar.
 
 ## Contexto
 La característica relevante del dominio son los **picos de demanda**: cuando se abre una agenda, muchos pacientes consultan la disponibilidad del mismo médico a la vez. Calcular la disponibilidad requiere leer la configuración de agenda y los turnos activos del día. Es la lectura más repetida y más costosa del flujo principal, y compite por MySQL con las reservas, que sí necesitan bloqueos (D4).
@@ -14,22 +14,24 @@ La característica relevante del dominio son los **picos de demanda**: cuando se
 | Autoridad | La caché **nunca** confirma una reserva: `POST /appointments` siempre valida bajo bloqueo en MySQL (D3/D4). Una franja mostrada como libre puede estar ocupada; el resultado es 409 `SLOT_UNAVAILABLE`. |
 | Falla de Redis | Se lee MySQL directamente con timeout de 100 ms hacia Redis, log WARN `cache.unavailable` y métrica. El portal se degrada en latencia, no en función. |
 
-## Medición k6 (antecedente reportado)
-> Estas cifras provienen de una ejecución anterior sin trazas crudas conservadas. Los totales no cierran entre sí (2.720 hits + 7 misses = 2.727; 2.947 respuestas OK; 3.000 solicitudes planificadas), por lo que se presentan como indicio y no como medición validada. Para afirmarlas hay que reejecutar `infra/k6/availability.js` y adjuntar la salida.
+## Medición k6 (04/12/2026)
+Prueba `infra/k6/availability.js`: **200 solicitudes/s durante 30 s** (6.000 solicitudes) sobre `GET /doctors/{id}/availability?date=...`, directamente contra `turnos-1` dentro de la red de Compose, con tres días hábiles futuros y dos médicos. Redis se vacía antes de la corrida con caché. Para la línea base se reinicia `turnos-1` con `CACHE_ENABLED=false`. Salidas crudas: `docs/evidence/k6/availability-cache-on.*` y `availability-cache-off.*`.
 
-La prueba `infra/k6/availability.js` apunta a **200 solicitudes/s** durante 15 s (3.000 solicitudes planificadas) sobre `GET /doctors/{id}/availability?date=...`, comparando el comportamiento con la caché activada y desactivada:
-
-| Métrica | Sin Caché (`CACHE_ENABLED=false`) | Con Caché (`CACHE_ENABLED=true`) | Variación / Impacto |
+| Métrica | Sin caché | Con caché | Variación |
 |---|---|---|---|
-| **Tasa de aciertos (Hit rate)** | 0% (3.000 lecturas a MySQL) | **99.74 %** (2.720 hits / 7 misses) | Supera ampliamente el umbral del 80 % exigido |
-| **Consultas a MySQL por segundo** | 200 req/s directas a BD | **0.47 req/s** a BD | **Reducción del 99.7 %** de carga en MySQL |
-| **Latencia mediana (p50)** | 1.05 ms | **0.77 ms (775 µs)** | Reducción del 26 % en tiempo de respuesta |
-| **Latencia p90** | 1.42 ms | **1.34 ms** | Mejor consistencia bajo concurrencia |
-| **Tasa de errores HTTP** | 0.00 % (3.000/3.000 OK) | 0.00 % (2.947/2.947 OK) | Confiabilidad total en ambos modos |
+| Solicitudes / errores | 6.000 / 0 % | 6.001 / 0 % | — |
+| Latencia mediana (p50) | 1,54 ms | **0,39 ms** | −75 % |
+| p90 | 2,11 ms | **0,59 ms** | −72 % |
+| p95 | 2,34 ms | **0,69 ms** | −71 % |
+| Máximo | 7,77 ms | 3,45 ms | −56 % |
+| Lecturas a MySQL | 6.000 (una por solicitud) | **6** (`cache_requests_total{result="miss"}`) | −99,9 % |
+| Aciertos | no aplica | 5.995 de 6.001 (**99,9 %**) | — |
 
-Métricas Prometheus verificadas: `cache_requests_total{result="hit"}`, `cache_requests_total{result="miss"}` y `http_request_duration_seconds{route="GET /doctors/{id}/availability"}`.
-El indicio es consistente con la hipótesis: la caché absorbería la mayoría de las lecturas repetidas de disponibilidad durante picos, protegiendo las conexiones del pool de MySQL para las escrituras transaccionales.
+**Lectura.** Con MySQL local y sin contención, una lectura directa ya es barata (1,5 ms), por eso la ganancia absoluta de latencia es de ~1 ms. El beneficio medido es doble: la latencia baja aproximadamente 4 veces y, sobre todo, el 99,9 % de las lecturas deja de llegar a MySQL, que queda libre para las reservas bajo bloqueo (ADR-004). Los totales cierran: 5.995 hits + 6 misses = 6.001 solicitudes. Los 6 misses son los de arranque en frío (2 médicos × 3 días).
 
+**Qué no demuestra.** No mide la contención entre lecturas y escrituras concurrentes, que es el escenario donde más ayudaría Redis. Se aceptó para la presentación; está en [Limitaciones](../ARCHITECTURE.md).
+
+Métricas Prometheus usadas: `cache_requests_total{result="hit|miss"}` y `http_request_duration_seconds{route="GET /doctors/{id}/availability"}`.
 
 ## Alternativas consideradas
 - **Cachear perfiles de médicos:** cambian poco, pero OpenSearch ya responde rápido (D6); el beneficio sería marginal.
@@ -56,4 +58,3 @@ Se acepta mostrar una disponibilidad desactualizada hasta 30 s en el peor caso (
 - Portal y socios validan horarios, duración, edad, habilitación, bloqueo y superposición en backend; la cotización valida disponibilidad del médico pero no reserva.
 - Carrera conocida del patrón: una lectura que empezó antes del commit puede guardar un valor viejo después de la invalidación. Lo acota el TTL de 30 s; la reserva sigue validándose bajo bloqueo en MySQL y responde 409 `SLOT_UNAVAILABLE`.
 - Un valor cacheado se calculó con la hora de ese momento: una franja que deja de cumplir las 24 h puede mostrarse hasta 30 s más y la reserva responde 422 `LEAD_TIME_TOO_SHORT`.
-- Pendiente: reejecutar k6 con caché desactivada y activada y conservar la salida cruda; las cifras de esta sección son antecedentes.

@@ -22,7 +22,7 @@
 - **No reintentar escrituras sin idempotencia:** una respuesta ausente no prueba que la escritura falló (D5).
 - **Degradar, no caer:** los avisos pueden atrasarse; las reservas no se detienen por un problema de correo o de broker.
 
-## Caída provocada (ver [`POSTMORTEM.md`](../../POSTMORTEM.md))
+## Caída provocada (ver [`POSTMORTEM.md`](../POSTMORTEM.md))
 Ensayo planificado para la jornada de fallas:
 1. Generar reservas con k6 a carga constante.
 2. Detener RabbitMQ durante 2 minutos.

@@ -1,5 +1,12 @@
 global:
   scrape_interval: 5s
+  # Evaluar las reglas igual de seguido que el scrape: la alerta aparece en `pending` enseguida.
+  evaluation_interval: 5s
+rule_files:
+  - /etc/prometheus/alerts.yml
+alerting:
+  alertmanagers:
+    - static_configs: [{targets: ["alertmanager:9093"]}]
 scrape_configs:
   - job_name: gateway
     static_configs: [{targets: ["gateway:8080"]}]
@@ -14,3 +21,17 @@ scrape_configs:
     static_configs: [{targets: ["medicos:8083"]}]
   - job_name: historia-clinica
     static_configs: [{targets: ["historia-clinica:8084"]}]
+  # --- Infraestructura (ADR-011): el propio Prometheus, Alertmanager y los exporters ---
+  - job_name: prometheus
+    static_configs: [{targets: ["localhost:9090"]}]
+  - job_name: alertmanager
+    static_configs: [{targets: ["alertmanager:9093"]}]
+  - job_name: rabbitmq
+    # Plugin rabbitmq_prometheus del propio broker (infra/rabbitmq-enabled-plugins).
+    static_configs: [{targets: ["rabbitmq:15692"]}]
+  - job_name: redis
+    static_configs: [{targets: ["redis-exporter:9121"]}]
+  - job_name: mysql
+    static_configs: [{targets: ["mysql-exporter:9104"]}]
+  - job_name: mongodb
+    static_configs: [{targets: ["mongodb-exporter:9216"]}]

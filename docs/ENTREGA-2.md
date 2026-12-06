@@ -42,4 +42,4 @@ Cierre en la presentación final: no se implementó SSE; la lista de turnos se a
 - `scripts/check_contract.py` falla de forma intermitente en Windows en el chequeo "limite de cuerpo" (el servidor corta la conexión antes de que llegue el 413). Ya ocurría en la Entrega 1; pendiente de corregir.
 
 ## Pendiente para la presentación final
-Pacientes y Médicos reales, búsqueda (D6), caché con medición (D7), balanceo de Turnos (D12), pruebas de carga (D13), proveedor externo (D9), alertas, despliegue público de Notificaciones y [`POSTMORTEM.md`](../POSTMORTEM.md).
+Pacientes y Médicos reales, búsqueda (D6), caché con medición (D7), balanceo de Turnos (D12), pruebas de carga (D13), proveedor externo (D9), alertas, despliegue público de Notificaciones y [`POSTMORTEM.md`](POSTMORTEM.md).

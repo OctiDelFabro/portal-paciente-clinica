@@ -1,25 +1,34 @@
 # ADR-013 — Capacidad y costos
-**Decisión D13 · Estado: aceptada. Las cifras k6 de este documento son antecedentes reportados de una ejecución anterior, sin trazas crudas validadas en la revisión final (ver [VERIFICACION](../VERIFICACION.md#mediciones-anteriores)).** No deben leerse como capacidad garantizada.
+**Decisión D13 · Estado: aceptada. Resultados medidos con k6 el 04/12/2026; salidas crudas en [`docs/evidence/k6/`](../evidence/k6).**
 
 ## Método
 Pruebas de carga automatizadas con **k6** (`infra/k6/availability.js` y `infra/k6/booking-peak.js`) ejecutadas dentro de la red del stack de `docker compose`, con Prometheus y Grafana como fuentes de evidencia de métricas.
 
-## Resultados reportados (antecedente)
+## Resultados (04/12/2026)
 
-### 1. Lectura de Disponibilidad (Con vs Sin Caché Redis)
-Prueba de 3.000 solicitudes a 200 req/s sostenidas durante 15 s (`infra/k6/availability.js`):
-- **Con Caché (`CACHE_ENABLED=true`):** Tasa de aciertos del **99.74 %** (2.720 hits / 7 misses). Latencia mediana (p50) **775 µs**, p90 **1.34 ms**, p95 **101.48 ms**. Carga a MySQL reducida de 200 req/s a **0.47 req/s** (99.7 % de desahogo).
-- **Sin Caché (`CACHE_ENABLED=false`):** 3.000 lecturas directas a MySQL. Latencia mediana **1.05 ms**, p90 **1.42 ms**, p95 **1.55 ms**.
-- **Lectura de los datos:** la caché baja la mediana y casi elimina las lecturas a MySQL, pero el **p95 con caché (101.48 ms) es peor que sin caché (1.55 ms)**. Con MySQL local y sin contención, una lectura directa ya es muy barata; la cola alta con caché es compatible con los *misses* en frío al inicio (varias solicitudes concurrentes calculan la misma clave antes de que exista) y con el salto extra a Redis. Es una hipótesis no verificada. El beneficio esperado de Redis es proteger MySQL cuando las lecturas compiten con reservas bajo bloqueo, escenario que esta prueba no reproduce.
-- Los totales tampoco cierran (2.727 aciertos + fallos frente a 3.000 solicitudes planificadas); ver ADR-007.
+### 1. Lectura de disponibilidad, con y sin caché
+200 req/s durante 30 s sobre `turnos-1`. Resumen: p50 1,54 → 0,39 ms, p95 2,34 → 0,69 ms y 6.000 → 6 lecturas a MySQL. Tabla completa y análisis en [ADR-007](ADR-007-Cache.md).
 
-### 2. Pico de Reservas y Contención Transaccional
-Rampa de hasta 20 usuarios virtuales concurrentes emitiendo 2.916 solicitudes en 20 s (`infra/k6/booking-peak.js`):
-- **Concurrencia y Bloqueo:** El 60 % de las solicitudes compitieron por el mismo médico y la misma franja horaria. MySQL resolvió correctamente la exclusión mutua mediante bloqueo pesimista a nivel de fila (`SELECT ... FOR UPDATE` sobre claves de recurso).
-- **Consistencia:** 0 corrupciones de datos, 0 superposiciones de turnos y 0 desbordes de memoria.
-- **Respuestas observadas:** 201 Created para la primera reserva confirmada; 409 Conflict (`SLOT_UNAVAILABLE`) para las solicitudes en colisión; y 429 Too Many Requests cuando el consumidor agotó el cupo de `TURNOS_PARTNER_RATE` (60 req/min).
-- **Latencia:** p95 de reservas exitosas reportado de **62.2 ms**, por debajo del límite de degradación aceptable (500 ms). Antecedente sin reejecución validada; además, esa versión del script usaba un domingo fijo que la validación actual rechaza.
+### 2. Pico de reservas y contención transaccional
+`infra/k6/booking-peak.js`: rampa a 20 usuarios virtuales (5 s), 10 s sostenidos y 5 s de descenso, por el gateway de socios (`POST /v1/appointments`, `Idempotency-Key` única). El 60 % de las solicitudes apunta al mismo turno; el resto se reparte entre 15 días × 8 turnos de `doc-001`. Hay dos corridas:
 
+| | Límite de socio en 60/min (por defecto) | Límite elevado (`TURNOS_PARTNER_RATE=100000`) |
+|---|---|---|
+| Solicitudes | 2.944 (147/s) | 2.762 (138/s) |
+| 201 Created | 35 | **120** |
+| 409 Conflict (`SLOT_UNAVAILABLE`) | 85 | **2.642** |
+| 429 Too Many Requests | 2.824 | 0 |
+| Errores 5xx / otros | 0 | 0 |
+| p95 de las reservas 201 | 19,0 ms | 16,5 ms |
+| p95 general / máximo | — | 15,2 ms / 94,9 ms |
+
+- **Consistencia verificada en la base:** tras las corridas, `SELECT` agrupado por `(doctor_id, start_at)` entre turnos no cancelados devuelve **0 duplicados** (`docs/evidence/k6/booking-peak-consistencia.txt`). Con límite elevado, los 120 éxitos coinciden exactamente con los 120 turnos disponibles (15 × 8): cada turno se asignó una sola vez y todos los demás intentos recibieron 409.
+- **El límite de 60/min es el que domina la corrida por defecto:** el 96 % de las solicitudes recibe 429, lo que confirma que la protección por consumidor funciona, pero esa corrida mide el limitador y no el sistema. Por eso se repitió con el límite elevado para medir la contención real.
+- **Espera por bloqueo:** `booking_lock_wait_seconds` p95 ≈ 9,9 ms durante las corridas.
+- Una primera versión del script usaba `pat-003` (menor) y el 47 % de las solicitudes terminaba en 422 `MINORS_NOT_ACCEPTED` sin llegar a competir. Se corrigió y no se usan esas cifras.
+
+### Principal límite identificado
+Con 20 usuarios virtuales y ~138 req/s **no se alcanzó saturación**: los 201 tardan ~10 ms y la espera por bloqueo es de ~10 ms. El límite que sí se observó es de **diseño de negocio**: todas las reservas de un mismo médico se serializan en MySQL (bloqueo por recurso en `booking_locks`), de modo que el rendimiento por médico está acotado por el tiempo de una transacción (~10 ms ⇒ del orden de cien reservas/s por médico), y escalar réplicas de Turnos no lo mejora. El techo del sistema completo no fue medido: requeriría subir los usuarios virtuales hasta que `booking_lock_wait_seconds` y el p95 crezcan.
 
 ## Hipótesis del principal límite
 El cuello esperado **no es la CPU de Turnos**: es la serialización por médico en MySQL. Todas las reservas del mismo médico esperan el mismo bloqueo de recurso, y el pool de 20 conexiones por instancia se llena con transacciones en espera. Se confirma si, al subir la carga, `booking_lock_wait_seconds` p95 crece mientras la CPU de Turnos se mantiene baja.

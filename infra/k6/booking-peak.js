@@ -1,5 +1,12 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { Counter } from 'k6/metrics';
+
+// Cuenta las respuestas por codigo para poder analizar el resultado, no solo "paso/fallo".
+const CODES = [201, 400, 401, 404, 409, 422, 429, 500, 502, 503, 504];
+const byStatus = {};
+for (const c of CODES) byStatus[c] = new Counter(`resp_${c}`);
+const other = new Counter('resp_other');
 
 export const options = {
   scenarios: {
@@ -22,19 +29,33 @@ export const options = {
 
 const BASE_URL = __ENV.TARGET_URL || 'http://gateway:8088';
 const API_KEY = __ENV.API_KEY || 'dev-carcruds-key';
-const PATIENTS = ['pat-001', 'pat-003'];
+// pat-001 es el unico adulto habilitado de la semilla. pat-003 es menor y doc-001 no atiende menores (422).
+const PATIENT = 'pat-001';
+const START_DAY = Number(__ENV.DAY_OFFSET || 3);
+
+// Dias habiles futuros a partir de START_DAY; cada uno tiene 8 turnos de 30 min desde las 09:00 ART.
+const WEEKDAYS = (() => {
+  const out = [];
+  const d = new Date(Date.now() + START_DAY * 86400000);
+  d.setUTCHours(12, 0, 0, 0); // 09:00 ART
+  while (out.length < 15) {
+    if (d.getUTCDay() >= 1 && d.getUTCDay() <= 5) out.push(d.getTime());
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out;
+})();
 
 export default function () {
-  // 60% of bookings target the exact same slot to test lock contention and 409
+  // 60% de las solicitudes compiten por el mismo turno (contencion de bloqueo y 409);
+  // el resto se reparte entre 15 dias x 8 turnos.
   const isContended = Math.random() < 0.6;
-  const day = new Date(Date.now() + 3 * 86400000);
-  day.setUTCHours(12, 0, 0, 0); // 09:00 ART, doc-001's opening
-  while (day.getUTCDay() === 0 || day.getUTCDay() === 6) day.setUTCDate(day.getUTCDate() + 1);
-  const startAt = new Date(day.getTime() + (isContended ? 0 : (__VU % 8) * 30 * 60000)).toISOString();
+  const base = isContended ? WEEKDAYS[0] : WEEKDAYS[Math.floor(Math.random() * WEEKDAYS.length)];
+  const slot = isContended ? 0 : Math.floor(Math.random() * 8);
+  const startAt = new Date(base + slot * 30 * 60000).toISOString();
 
   const payload = JSON.stringify({
     doctorId: 'doc-001',
-    patientId: PATIENTS[__VU % PATIENTS.length],
+    patientId: PATIENT,
     startAt: startAt,
   });
 
@@ -47,6 +68,9 @@ export default function () {
   };
 
   const res = http.post(`${BASE_URL}/v1/appointments`, payload, params);
+
+  (byStatus[res.status] || other).add(1);
+  if (res.status !== 201 && res.status !== 409 && res.status !== 429 && __ITER < 2) console.log(`inesperado ${res.status}: ${String(res.body).slice(0, 160)}`);
 
   check(res, {
     'valid booking outcome (201, 409 or 429)': (r) => r.status === 201 || r.status === 409 || r.status === 429,

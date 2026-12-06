@@ -20,7 +20,16 @@ export const options = {
 
 const BASE_URL = __ENV.TARGET_URL || 'http://turnos-1:8081';
 const DOCTORS = ['doc-001', 'doc-002'];
-const DATES = ['2026-11-10', '2026-11-11', '2026-11-12'];
+// Tres dias habiles futuros (lunes a viernes) a partir de hoy, para que la prueba no caduque.
+const DATES = (() => {
+  const out = [];
+  const d = new Date();
+  while (out.length < 3) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() >= 1 && d.getUTCDay() <= 5) out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+})();
 
 export default function () {
   const doc = DOCTORS[Math.floor(Math.random() * DOCTORS.length)];

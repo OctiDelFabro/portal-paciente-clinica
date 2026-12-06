@@ -1,0 +1,68 @@
+# Reglas de alerta (ADR-011). Se evaluan en Prometheus y se ven en http://127.0.0.1:9090/alerts.
+groups:
+  - name: portal
+    rules:
+      - alert: ServicioCaido
+        expr: up == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.job }} ({{ $labels.instance }}) no responde a Prometheus"
+      - alert: InstanciaFueraDelBalanceador
+        expr: gateway_upstream_healthy == 0
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: "El gateway retiro {{ $labels.exported_instance }} del pool (ADR-012)"
+      - alert: ErroresServidorAltos
+        expr: |
+          sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
+            / sum by (service) (rate(http_requests_total[5m])) > 0.02
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }}: mas de 2 % de respuestas 5xx durante 5 min"
+      - alert: OutboxAtrasada
+        expr: outbox_oldest_age_seconds > 60
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "Eventos sin publicar hace mas de 60 s en {{ $labels.job }}: RabbitMQ caido o sin conexion"
+      - alert: ColaMuertaConMensajes
+        expr: notifications_dlq_depth > 0 or historia_dlq_depth > 0 or medicos_indexer_dlq_depth > 0
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "Hay mensajes en una DLQ: requieren inspeccion y reproceso"
+      - alert: CircuitoCorreoAbierto
+        expr: email_circuit_open == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Circuito del correo abierto: los avisos se estan atrasando"
+      - alert: LatenciaP95Alta
+        expr: |
+          histogram_quantile(0.95, sum by (le, service) (
+            rate(http_request_duration_seconds_bucket{route!~"GET /metrics|GET /healthz"}[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }}: p95 de latencia mayor a 1 s durante 5 min"
+      - alert: ColaRabbitAcumulada
+        expr: sum by (instance) (rabbitmq_queue_messages_ready) > 100
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "RabbitMQ acumula mas de 100 mensajes listos: los consumidores no dan abasto o estan caidos"
+      - alert: BaseDeDatosCaida
+        expr: mysql_up == 0 or mongodb_up == 0 or redis_up == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.job }}: el exporter no logra hablar con la base ({{ $labels.instance }})"
+      - alert: MySQLConexionesAltas
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.8
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "MySQL usa mas del 80 % de max_connections"

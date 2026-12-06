@@ -34,11 +34,11 @@ El entorno de edición no dispone de Docker. **Compilación de integración no s
 7. Cancelar con un motivo de hasta 200 caracteres y comprobar lista, evento y correo. No repetir automáticamente escrituras cuando la respuesta indique resultado incierto: consultar primero su estado.
 8. Detener y recuperar OpenSearch para verificar que la reentrega completa la indexación pendiente. En un broker vacío, publicar antes de iniciar consumidores y comprobar todas las colas.
 
-## Mediciones anteriores
+## Mediciones de carga (04/12/2026)
 
-La versión anterior del documento reportaba p50 de disponibilidad con caché de 775 µs, hit rate 99,74% y p95 de reservas de 62,2 ms, además de un recorrido PowerShell contra contenedores. Esos números son **antecedentes reportados**, sin una nueva ejecución o trazas crudas validadas en esta revisión. No deben usarse para afirmar el rendimiento de esta rama. El script de carga de reservas ahora elige un día laborable y una hora válida; el anterior usaba un domingo fijo que la validación correcta rechaza.
+Los k6 se reejecutaron sobre el stack local de Compose; resultados y análisis en [ADR-007](adr/ADR-007-Cache.md) y [ADR-013](adr/ADR-013-Capacidad-y-costos.md), salidas crudas en [`docs/evidence/k6/`](evidence/k6). Resumen: caché 6.000 → 6 lecturas a MySQL y p95 2,34 → 0,69 ms; 2.762 solicitudes de reserva sin errores, 120 éxitos para 120 turnos, 0 duplicados. Las cifras anteriores a esta fecha quedan reemplazadas.
 
-No hay garantía general de cero deadlocks ni de cero errores durante failover. MySQL tiene reintentos de errores de bloqueo y el gateway puede recibir escrituras fallidas antes de retirar una réplica. El proveedor usa 1.200 ms inline, 5 s en segundo plano y circuito tras cinco fallos; las cifras antiguas de 150 ms/dos fallos eran incorrectas.
+No hay garantía general de cero deadlocks ni de cero errores durante failover. MySQL tiene reintentos de errores de bloqueo y el gateway puede recibir escrituras fallidas antes de retirar una réplica. El proveedor usa 1.200 ms inline, 5 s en segundo plano y circuito tras cinco fallos.
 
 La API de socios de Hostinger se conserva desde `main`. Una comprobación de salud no prueba reserva/cancelación real ni integración con otro grupo. No se ejecutaron llamadas facturadas contra producción ni contra el proveedor real.
 

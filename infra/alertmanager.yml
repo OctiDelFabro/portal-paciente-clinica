@@ -1,0 +1,28 @@
+# Alertmanager (ADR-011): recibe las alertas de Prometheus, las agrupa y las envia por
+# correo a Mailpit (http://127.0.0.1:8025). En local no sale nada a destinatarios reales.
+route:
+  receiver: mailpit
+  group_by: [alertname, job]
+  group_wait: 10s        # espera para juntar alertas del mismo grupo en un solo correo
+  group_interval: 1m
+  repeat_interval: 1h    # reenvia si sigue disparada
+  routes:
+    - matchers: [severity="critical"]
+      receiver: mailpit
+      group_wait: 5s
+      repeat_interval: 30m
+receivers:
+  - name: mailpit
+    email_configs:
+      - to: guardia@portal.local
+        from: alertmanager@portal.local
+        smarthost: mailpit:1025
+        require_tls: false
+        send_resolved: true
+        headers:
+          Subject: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }})'
+inhibit_rules:
+  # Si el servicio entero no responde, no avisar ademas por sus metricas internas.
+  - source_matchers: [alertname="ServicioCaido"]
+    target_matchers: [severity="warning"]
+    equal: [job]

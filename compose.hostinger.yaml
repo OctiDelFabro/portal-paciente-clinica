@@ -210,6 +210,9 @@ services:
   dozzle:
     image: amir20/dozzle:v11.5.0
     restart: unless-stopped
+    environment:
+      # Solo contenedores de este proyecto de Compose (no n8n, Traefik ni otros del VPS).
+      DOZZLE_FILTER: label=com.docker.compose.project=portal-paciente-clinica
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     labels:

@@ -1,0 +1,4 @@
+reservas_pat001_futuras
+127
+duplicados
+0

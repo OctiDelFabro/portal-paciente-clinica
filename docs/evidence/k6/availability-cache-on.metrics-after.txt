@@ -1,0 +1,2 @@
+cache_requests_total{result="hit"} 11989
+cache_requests_total{result="miss"} 13

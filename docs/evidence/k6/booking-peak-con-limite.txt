@@ -1,0 +1,118 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/booking-peak.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 20 max VUs, 25s max duration (incl. graceful stop):
+              * booking_peak: Up to 20 looping VUs for 20s over 3 stages (gracefulRampDown: 5s, gracefulStop: 30s)
+
+
+running (01.0s), 03/20 VUs, 12 complete and 0 interrupted iterations
+booking_peak   [   5% ] 03/20 VUs  01.0s/20.0s
+
+running (02.0s), 07/20 VUs, 60 complete and 0 interrupted iterations
+booking_peak   [  10% ] 07/20 VUs  02.0s/20.0s
+
+running (03.0s), 11/20 VUs, 146 complete and 0 interrupted iterations
+booking_peak   [  15% ] 11/20 VUs  03.0s/20.0s
+
+running (04.0s), 15/20 VUs, 277 complete and 0 interrupted iterations
+booking_peak   [  20% ] 15/20 VUs  04.0s/20.0s
+
+running (05.0s), 19/20 VUs, 449 complete and 0 interrupted iterations
+booking_peak   [  25% ] 19/20 VUs  05.0s/20.0s
+
+running (06.0s), 20/20 VUs, 646 complete and 0 interrupted iterations
+booking_peak   [  30% ] 20/20 VUs  06.0s/20.0s
+
+running (07.0s), 20/20 VUs, 843 complete and 0 interrupted iterations
+booking_peak   [  35% ] 20/20 VUs  07.0s/20.0s
+
+running (08.0s), 20/20 VUs, 1040 complete and 0 interrupted iterations
+booking_peak   [  40% ] 20/20 VUs  08.0s/20.0s
+
+running (09.0s), 20/20 VUs, 1233 complete and 0 interrupted iterations
+booking_peak   [  45% ] 20/20 VUs  09.0s/20.0s
+
+running (10.0s), 20/20 VUs, 1433 complete and 0 interrupted iterations
+booking_peak   [  50% ] 20/20 VUs  10.0s/20.0s
+
+running (11.0s), 20/20 VUs, 1626 complete and 0 interrupted iterations
+booking_peak   [  55% ] 20/20 VUs  11.0s/20.0s
+
+running (12.0s), 20/20 VUs, 1823 complete and 0 interrupted iterations
+booking_peak   [  60% ] 20/20 VUs  12.0s/20.0s
+
+running (13.0s), 20/20 VUs, 2023 complete and 0 interrupted iterations
+booking_peak   [  65% ] 20/20 VUs  13.0s/20.0s
+
+running (14.0s), 20/20 VUs, 2213 complete and 0 interrupted iterations
+booking_peak   [  70% ] 20/20 VUs  14.0s/20.0s
+
+running (15.0s), 20/20 VUs, 2413 complete and 0 interrupted iterations
+booking_peak   [  75% ] 20/20 VUs  15.0s/20.0s
+
+running (16.0s), 17/20 VUs, 2595 complete and 0 interrupted iterations
+booking_peak   [  80% ] 17/20 VUs  16.0s/20.0s
+
+running (17.0s), 13/20 VUs, 2742 complete and 0 interrupted iterations
+booking_peak   [  85% ] 13/20 VUs  17.0s/20.0s
+
+running (18.0s), 09/20 VUs, 2845 complete and 0 interrupted iterations
+booking_peak   [  90% ] 09/20 VUs  18.0s/20.0s
+
+running (19.0s), 05/20 VUs, 2914 complete and 0 interrupted iterations
+booking_peak   [  95% ] 05/20 VUs  19.0s/20.0s
+
+running (20.0s), 01/20 VUs, 2943 complete and 0 interrupted iterations
+booking_peak   [ 100% ] 01/20 VUs  20.0s/20.0s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{status:201}
+    ✓ 'p(95)<500' p(95)=19.01ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 2944    146.75351/s
+    checks_succeeded...: 100.00% 2944 out of 2944
+    checks_failed......: 0.00%   0 out of 2944
+
+    ✓ valid booking outcome (201, 409 or 429)
+
+    CUSTOM
+    resp_201.......................: 35     1.744692/s
+    resp_409.......................: 85     4.237109/s
+    resp_429.......................: 2824   140.771709/s
+
+    HTTP
+    http_req_duration..............: avg=1.52ms   min=325.18µs med=985.68µs max=73.15ms  p(90)=2.42ms  p(95)=3.68ms  
+      { expected_response:true }...: avg=14.45ms  min=7.29ms   med=13.55ms  max=73.15ms  p(90)=18.62ms p(95)=19.01ms 
+      { status:201 }...............: avg=14.45ms  min=7.29ms   med=13.55ms  max=73.15ms  p(90)=18.62ms p(95)=19.01ms 
+    http_req_failed................: 98.81% 2909 out of 2944
+    http_reqs......................: 2944   146.75351/s
+
+    EXECUTION
+    iteration_duration.............: avg=102.23ms min=100.47ms med=101.77ms max=174.12ms p(90)=103.4ms p(95)=104.59ms
+    iterations.....................: 2944   146.75351/s
+    vus............................: 1      min=1            max=20
+    vus_max........................: 20     min=20           max=20
+
+    NETWORK
+    data_received..................: 952 kB 48 kB/s
+    data_sent......................: 809 kB 40 kB/s
+
+
+
+
+running (20.1s), 00/20 VUs, 2944 complete and 0 interrupted iterations
+booking_peak ✓ [ 100% ] 00/20 VUs  20s

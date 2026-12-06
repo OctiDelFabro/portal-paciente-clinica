@@ -1,0 +1,2 @@
+cache_requests_total{result="hit"} 5994
+cache_requests_total{result="miss"} 7
