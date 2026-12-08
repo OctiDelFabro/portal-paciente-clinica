@@ -21,6 +21,7 @@ const (
 	Queue        = "medicos.indexer.v1"
 	DeadQueue    = Queue + ".dlq"
 	retryHeader  = "x-retry-count"
+	keyHeader    = "x-original-routing-key"
 	prefetch     = 10
 	confirmLimit = 5 * time.Second
 )
@@ -146,7 +147,7 @@ func (c *Consumer) handle(ctx context.Context, ch *amqp.Channel, d amqp.Delivery
 	mctx, span := otel.Tracer("medicos").Start(parent, "consume "+d.RoutingKey, trace.WithSpanKind(trace.SpanKindConsumer))
 	defer span.End()
 
-	result, occurredAt, err := Process(mctx, c.Handler, d.RoutingKey, d.Body)
+	result, occurredAt, err := Process(mctx, c.Handler, routingKey(d), d.Body)
 	switch {
 	case errors.Is(err, ErrUnprocessable):
 		span.RecordError(err)
@@ -159,9 +160,18 @@ func (c *Consumer) handle(ctx context.Context, ch *amqp.Channel, d amqp.Delivery
 		if result == "ok" && !occurredAt.IsZero() {
 			indexLag.Observe(c.Now().Sub(occurredAt).Seconds())
 		}
-		slog.InfoContext(mctx, "event indexed", "event", "search.indexed", "event_id", d.MessageId, "routing_key", d.RoutingKey, "result", result)
+		slog.InfoContext(mctx, "event indexed", "event", "search.indexed", "event_id", d.MessageId, "routing_key", routingKey(d), "result", result)
 		_ = d.Ack(false)
 	}
+}
+
+// routingKey returns the event's original routing key. A message that comes back
+// from a wait queue arrives with the queue name instead.
+func routingKey(d amqp.Delivery) string {
+	if key, ok := d.Headers[keyHeader].(string); ok {
+		return key
+	}
+	return d.RoutingKey
 }
 
 func retryCount(h amqp.Table) int {
@@ -189,6 +199,7 @@ func (c *Consumer) retry(ctx context.Context, ch *amqp.Channel, d amqp.Delivery,
 		headers[k] = v
 	}
 	headers[retryHeader] = int32(n + 1)
+	headers[keyHeader] = routingKey(d)
 	pctx, cancel := context.WithTimeout(ctx, confirmLimit)
 	defer cancel()
 	conf, err := ch.PublishWithDeferredConfirmWithContext(pctx, "", retryQueues[n].name, false, false, amqp.Publishing{

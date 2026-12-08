@@ -22,28 +22,28 @@ React/TypeScript accede por el gateway a los servicios. Los servicios consultan 
 - Errores 400, 401, 409, 413, 415 y 422 requieren corrección; no se reintentan sin cambiar la causa. No cambiar la clave para eludir un 409.
 - Respuestas tardías o peticiones canceladas dejan de usarse para autorizar otra operación. Si no se conoce el resultado de una escritura, el usuario ve estado indeterminado y se consulta/reconcilia; no se afirma un fracaso definitivo.
 
-Estos valores no fueron medidos. D10 revisará las políticas tras pruebas con dependencias reales.
+Son presupuestos de diseño, no latencias medidas. El comportamiento ante caídas de dependencias se describe en [ADR-010](ADR-010-Resiliencia.md).
 
-## Eventos iniciales
+## Eventos
 Exchange topic durable: portal.events.v1.
 Rutas vigentes: turnos.reservado.v1, turnos.cancelado.v1, turnos.reprogramado.v1 y turnos.recordatorio.v1.
 Contrato procesable: ../contracts/turnos-events-v1.schema.json.
 
 El sobre incluye eventId, eventType, version, occurredAt, correlationId y data. data contiene turnId, patientId, doctorId, startAt, endAt y appointmentVersion. Reprogramación agrega previousStartAt/previousEndAt; cancelación agrega reasonCode. No se incluyen historia clínica ni credenciales. Los contactos se resuelven por el contrato de Pacientes.
 
-Turnos registra operación y outbox en una misma transacción. Un publicador reintenta las entradas pendientes, usa mensajes persistentes, publicación mandatory y publisher confirms; una confirmación del broker no demuestra envío del correo. Notificaciones reconoce el mensaje solo después de persistir su inbox y los trabajos derivados. Se asume entrega al menos una vez; un índice único por eventId y restricciones por evento/canal/destinatario evitan trabajos duplicados.
+Turnos registra operación y outbox en una misma transacción. Un publicador reintenta las entradas pendientes, usa mensajes persistentes, publicación mandatory y publisher confirms; una confirmación del broker no demuestra envío del correo. Notificaciones reconoce el mensaje solo después de persistir su inbox y los trabajos derivados. Se asume entrega al menos una vez; el inbox, con eventId como clave primaria y escrito en la misma transacción que los trabajos, evita duplicarlos.
 
 ## Mensajes fallidos y canales independientes
-Se proponen tres reintentos internos, tras 5 s, 30 s y 120 s. Después, una cola de mensajes fallidos conserva el evento y motivo para inspección y reejecución controlada con el mismo eventId. No se usa un bucle infinito de reencolado inmediato. Las colas y las políticas de dead-letter/reintento se configurarán y probarán con RabbitMQ real.
+Cada consumidor hace tres reintentos, tras 5 s, 30 s y 120 s. Después, su cola de mensajes fallidos conserva el evento para inspección; el motivo queda en el log `message.dead_lettered`, no en el mensaje. La reejecución es manual, publicando el mismo cuerpo (mismo eventId) en `portal.events.v1` con su routing key original. No se usa un bucle infinito de reencolado inmediato.
 
 El aviso del portal y el correo tienen estados independientes. Una falla del correo no revierte una reserva ni una cancelación, y no impide persistir el aviso interno. Si falla Notificaciones, el evento queda pendiente y el aviso puede aparecer más tarde; no se promete publicación inmediata durante una caída.
 
 ## Recordatorios
-Turnos es dueño del horario vigente. Un programador buscará reservas activas que alcancen startAt − 24 h, con un marcador único por ID de reserva. Cancelar invalida el trabajo y reprogramar crea una reserva nueva con su propio ID. El consumidor verifica la versión/estado vigente antes de enviar; un aviso ya entregado al proveedor no puede retirarse.
+Turnos es dueño del horario vigente. Un programador busca reservas activas que alcancen startAt − 24 h, con un marcador único por ID de reserva. Cancelar invalida el trabajo y reprogramar crea una reserva nueva con su propio ID. El consumidor verifica el estado vigente antes de enviar; un aviso ya entregado al proveedor no puede retirarse.
 
 ## Alternativas y consecuencias
 HTTP para todo reduce transportes, pero obliga a construir recuperación de eventos pendientes. RabbitMQ para el otro grupo exige compartir operación y credenciales del broker. Se adopta HTTP externo y mensajería interna.
-Se acepta consistencia eventual en avisos, posible repetición de entregas de eventos y complejidad de outbox/inbox. La idempotencia de trabajos no garantiza por sí sola un único correo si el proveedor acepta un envío y se pierde su respuesta; se evaluará el soporte de idempotencia del proveedor.
+Se acepta consistencia eventual en avisos, posible repetición de entregas de eventos y complejidad de outbox/inbox. La idempotencia de trabajos no garantiza por sí sola un único correo si el proveedor acepta un envío y se pierde su respuesta; se acepta que ese correo puede repetirse.
 
 ## Estado verificable
 El mock implementa únicamente el contrato HTTP, con memoria e idempotencia durante su ejecución. No implementa eventos reales, timeouts interservicio, reintentos de correo ni DLQ. (Estado de la Entrega 1: el proveedor externo y su contrato se asignaron después, ver ADR-009.)
@@ -61,6 +61,8 @@ El mock implementa únicamente el contrato HTTP, con memoria e idempotencia dura
 - Tiempos del gateway: 5 s por solicitud, 2 s hacia el servicio, 500 ms de conexión, un reintento de GET con espera de 100–300 ms (`gateway/cmd/main_test.go`).
 - La traza y la correlación viajan en headers HTTP y AMQP y en la outbox (ADR-011).
 
-Implementados reprogramación y recordatorio con outbox, consumidor e invalidación. Ver [reglas y límites](../AUDITORIA-FUNCIONAL-CORRECCIONES.md). La medición operativa de tiempos sigue pendiente (D13).
+Implementados reprogramación y recordatorio con outbox, consumidor e invalidación. Ver [reglas y límites](../AUDITORIA-FUNCIONAL-CORRECCIONES.md). Las pruebas de carga y sus resultados están en [ADR-013](ADR-013-Capacidad-y-costos.md).
 
 Actualización 11/11/2026: el reemplazo usa un nuevo ID de reserva; el marcador de recordatorio es único por ese ID. El evento de reprogramación enlaza `previousTurnId`, `previousStartAt` y `previousEndAt`. Se genera cada minuto para turnos activos en las últimas 24 h; no se implementa la propuesta anterior de omitir el recordatorio del borde exacto.
+
+Actualización 08/12/2026: el indexador de Médicos distingue los eventos por routing key y un mensaje que volvía de una cola de espera llegaba con el nombre de la cola, así que terminaba en la DLQ al primer reintento. Ahora conserva la clave original en el header `x-original-routing-key` (`retry_integration_test.go`).

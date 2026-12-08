@@ -245,7 +245,7 @@
         },
         {
           "refId": "B",
-          "expr": "notifications_dlq_depth",
+          "expr": "{__name__=~\"notifications_dlq_depth|historia_dlq_depth|medicos_indexer_dlq_depth\"}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
