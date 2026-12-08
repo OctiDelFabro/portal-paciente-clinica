@@ -10,7 +10,7 @@ Un monolito habría sido más simple de operar: sin latencia de red entre módul
 - **Datos con necesidades distintas.** Las reservas exigen transacciones y bloqueos (MySQL); las historias clínicas son documentos de estructura variable (MongoDB); la búsqueda necesita un índice de texto (OpenSearch). Un monolito con una base común nos habría obligado a forzar todo en un solo modelo (ADR-003).
 - **Aislamiento de fallos.** Una caída de RabbitMQ, del correo o de OpenSearch no debe impedir reservar (ADR-010). Con servicios separados, cada dependencia degrada solo su parte.
 
-**Costo que aceptamos (trade-off):** más latencia entre servicios, sin transacciones distribuidas, contratos que mantener y más difícil observar un error repartido en varios lugares. Lo mitigamos con timeouts definidos, outbox/inbox, trazas con `correlationId` (ADR-011) y un contrato HTTP/eventos versionado.
+**Costo que aceptamos (trade-off):** más latencia entre servicios, sin transacciones distribuidas, contratos que mantener y más difícil observar un error repartido en varios lugares. Lo mitigamos con timeouts definidos, outbox/inbox, trazas distribuidas y logs con `trace_id` y `correlation_id` (ADR-011) y un contrato HTTP/eventos versionado.
 
 **Regla de datos:** cada servicio tiene su propia base y ningún servicio lee la base de otro. Se comunican por HTTP (consultas y comandos que necesitan respuesta) y por RabbitMQ (eventos). Dejar una base común se consideró un anti-patrón: acopla los esquemas y debilita la propiedad de los datos (ADR-001, ADR-003).
 

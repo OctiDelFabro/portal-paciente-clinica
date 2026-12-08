@@ -10,6 +10,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Metricas RED por ruta. route es el patron registrado, nunca la URL real,
@@ -43,6 +45,8 @@ func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter 
 func Middleware(service string, mux *http.ServeMux) http.Handler {
 	measured := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		// Permite buscar en Jaeger por el mismo id que aparece en logs y en la respuesta.
+		trace.SpanFromContext(r.Context()).SetAttributes(attribute.String("correlation.id", CorrelationID(r.Context())))
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		mux.ServeHTTP(rec, r)
 		route := r.Pattern

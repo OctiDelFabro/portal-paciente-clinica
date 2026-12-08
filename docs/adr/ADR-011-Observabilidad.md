@@ -72,6 +72,12 @@ OpenTelemetry con propagación W3C `traceparent`, exportada por OTLP/HTTP a Jaeg
 
 El contexto de traza se guarda junto con el evento en la outbox y en la fila de la notificación. Por eso la traza continúa aunque el relay y el trabajador de correo sean procesos asíncronos que corren más tarde. `/healthz` y `/metrics` se excluyen para no llenar Jaeger de ruido.
 
+- **Correlación:** los logs llevan `trace_id` y `correlation_id`; el span de servidor lleva además el tag `correlation.id`, así que se puede buscar en Jaeger por el `X-Correlation-ID` de una respuesta.
+- **Muestreo:** se usa el valor por defecto del SDK (se registran todas las trazas). Con la carga de este proyecto no hace falta muestrear; en producción se usaría una proporción.
+- **Almacenamiento:** Jaeger corre con su configuración por defecto, en memoria. Las trazas se pierden al reiniciar el contenedor (se comprobó al reiniciarse el stack local). Es aceptable: se usan para diagnosticar y para la demo, no como registro histórico.
+- **Alcance:** solo se trazan las llamadas HTTP y los eventos. No se instrumentan MySQL, Mongo, Redis ni OpenSearch: la latencia de cada base se observa con las métricas, y sumar instrumentación de drivers agregaría dependencias sin que un requisito lo pida. Tampoco se agregan ids de negocio a los spans, por la regla de privacidad de arriba.
+- **Evidencia:** `docs/evidence/traza-reserva.md`.
+
 ## Tablero y alertas
 Grafana provisionado (`infra/grafana/dashboards/portal-overview.json`) con un panel por pregunta de la tabla de métricas.
 

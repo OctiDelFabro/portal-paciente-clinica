@@ -339,7 +339,7 @@ export function SearchScreen({
       </section>
 
       <aside className="workspace__side" aria-label="Próximo turno">
-        <NextPass />
+        <NextPass refreshKey={revision} />
       </aside>
       {selected ? (
         <Modal title="Reservar turno" onClose={() => setSelected(null)} hideActions wide>

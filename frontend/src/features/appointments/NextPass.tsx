@@ -7,7 +7,7 @@ import { Pass } from "../../ui/Pass";
 import { useDoctors } from "../doctors";
 
 /** The side column's resting state: the next confirmed appointment, as a pass. */
-export function NextPass() {
+export function NextPass({ refreshKey = 0 }: { refreshKey?: number }) {
   const target = usePatientTarget()?.patientId;
   const [next, setNext] = useState<Appointment | null | undefined>(undefined);
 
@@ -28,7 +28,7 @@ export function NextPass() {
     return () => {
       alive = false;
     };
-  }, [target]);
+  }, [target, refreshKey]);
 
   const doctors = useDoctors(next ? [next.doctorId] : []);
 

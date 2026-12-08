@@ -24,3 +24,5 @@ Caso real: se agregaron Alertmanager y exporters que ningún documento pedía, y
 - Servicios Go: gateway, turnos (2 instancias), pacientes, medicos, historia-clinica, notifications.
 - Prometheus: `http://127.0.0.1:9090`. Config en `infra/prometheus.yml` y `infra/alerts.yml`.
 - Antes de commitear, no incluyas cambios ajenos a la tarea: el árbol suele tener trabajo sin commitear de otras sesiones.
+- Repositorio oficial del proyecto: `https://github.com/OctiDelFabro/portal-paciente-clinica`. El remoto `matias-yelicich-ucc/portal-paciente-clinica` ya no se usa: no subir ni abrir PRs ahí.
+- Commits y PRs: no incluir a Claude como coautor ni agregar líneas `Co-Authored-By: Claude` ni "Generated with Claude Code". Los commits salen solo a nombre del autor humano, para que Claude no aparezca como contribuidor en GitHub.

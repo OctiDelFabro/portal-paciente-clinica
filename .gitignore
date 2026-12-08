@@ -7,3 +7,6 @@ frontend/dist/
 
 .impeccable/review/
 .playwright-mcp/
+CLAUDE.local.md
+.claude.json
+.claude/
