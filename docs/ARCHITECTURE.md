@@ -45,7 +45,17 @@ Turnos consume `ArquitecturasoftwareRenewableEnergy` con contrato versionado en 
 
 Cada reserva nueva conserva precio base y tarifa por kWh. La energía pendiente se calcula con esa tarifa original. Las filas antiguas se completan una vez con la configuración del primer inicio actualizado, porque el precio histórico no era recuperable. Los socios mantienen su precio separado en `partner_bookings`.
 
-## Límites operativos
+## Limitaciones conocidas y deuda técnica aceptada
+
+Mensajería:
+
+- RabbitMQ corre en un solo nodo con colas `classic`, sin réplica. Mientras está caído, los eventos de dominio esperan en la outbox y los efectos (avisos, historia, índice) se demoran; ver el [ensayo de caída](POSTMORTEM.md).
+- No hay herramienta de reproceso de DLQ: los mensajes se inspeccionan y republican a mano.
+- Las DLQ no tienen TTL ni límite de longitud.
+- La entrega es al menos una vez. El inbox evita trabajos duplicados, pero un correo puede repetirse si el proveedor lo acepta y se pierde su respuesta.
+- Alertmanager notifica solo por correo a Mailpit: si el correo cae, el aviso de la alerta llega recién al recuperarse.
+
+Entrada, sesión y balanceo:
 
 Los token buckets son locales a un gateway: máximo 10.000 claves, rechazo temporal de nuevas claves si no hay espacio y limpieza como máximo una vez por segundo. Varias réplicas multiplicarían el límite de tráfico. JWT no tiene revocación inmediata general; los controles de reserva y clínica sí consultan habilitación actual.
 

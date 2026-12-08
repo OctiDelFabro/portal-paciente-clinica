@@ -1,0 +1,19 @@
+Ensayo de caida de Mailpit, stack local, 2026-12-08. Horas en UTC. Reservas y cancelaciones directas a Turnos (:8081).
+
+03:12:46 inicial: email_circuit_open=0 email_send_errors_total=0 alertas=[]
+03:12:47 PARADA: docker compose stop mailpit
+03:12:47 3 cancelaciones -> HTTP 200
+03:12:47 3 reservas -> HTTP 201
+03:13:12 circuito abierto: email_circuit_open=1 email_send_errors_total=5
+03:13:22 alerta CircuitoCorreoAbierto pending
+03:15:22 alerta CircuitoCorreoAbierto firing
+03:15:25 ARRANQUE: docker compose start mailpit
+03:15:29 correo '[FIRING] CircuitoCorreoAbierto (warning)'
+03:15:51 primer correo del portal enviado (Cancelacion)
+03:15:56 correo Cancelacion
+03:15:57 3 correos Confirmacion
+03:16:29 correo '[RESOLVED] CircuitoCorreoAbierto (warning)'
+03:16:45 ultimo correo del portal enviado (Cancelacion)
+03:17:07 final: email_circuit_open=0 email_send_errors_total=9 alertas=[] dlq=0
+03:17:07 logs: notification.retry=9 (03:12:52 a 03:15:26) notification.failed=0 notification.sent=6
+03:17:07 metrica notifications_delivered_total{result="skipped_open_circuit"} 26

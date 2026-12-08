@@ -4,6 +4,77 @@ Este documento registra las lecciones aprendidas, fallas operativas identificada
 
 ---
 
+## Caída provocada: RabbitMQ (2026-12-08)
+
+Ensayo del plan de [ADR-010](adr/ADR-010-Resiliencia.md) sobre el stack local. Registro completo en [evidence/caida-rabbitmq.txt](evidence/caida-rabbitmq.txt).
+
+### Impacto
+- Las 3 reservas hechas con el broker detenido se aceptaron (HTTP 201 en 0,01 s), repartidas entre las dos instancias de Turnos. Se enviaron directo a Turnos (`:8081` y `:8091`), sin pasar por el gateway ni el frontend.
+- Los 3 eventos quedaron en la outbox durante unos 2 min 35 s. En ese lapso no salieron los correos de confirmación ni se actualizaron Historia clínica y el índice de Médicos.
+- No se perdió ningún evento: al volver el broker, cada consumidor procesó 3, sin duplicados ni mensajes en DLQ.
+
+### Línea temporal (UTC)
+
+| Hora | Hecho |
+|---|---|
+| 03:08:13 | Estado inicial: outbox en 0, sin alertas, DLQ vacías |
+| 03:08:14 | `docker compose stop rabbitmq` |
+| 03:08:14–15 | Tres reservas aceptadas |
+| 03:08:55 | `ServicioCaido` (job `rabbitmq`) en firing |
+| 03:10:00 | `OutboxAtrasada` en firing, evento más viejo de 105 s |
+| 03:10:46 | `docker compose start rabbitmq` |
+| 03:10:52 | Outbox en 0 y los 3 correos en Mailpit |
+| 03:11:01 | Sin alertas activas |
+
+### Detección
+Automática. `ServicioCaido` se activó unos 40 s después de la parada y `OutboxAtrasada` unos 105 s después. Alertmanager envió ambos avisos a Mailpit. Turnos registró `outbox.broker_unavailable` y los consumidores `consumer.reconnect`.
+
+### Respuesta
+Se levantó el broker. No hizo falta reiniciar servicios ni reprocesar nada: el relay publicó lo pendiente y los consumidores se reconectaron solos.
+
+### Causa
+Parada intencional del único nodo de RabbitMQ.
+
+### Acciones de mejora
+El ensayo no mostró pérdida ni duplicación, así que no requirió cambios de código. Queda registrado que `OutboxAtrasada` tarda unos 105 s (umbral de 60 s más 30 s de espera): para ver la caída antes hay que mirar `ServicioCaido`. El nodo único se declara como limitación en [ARCHITECTURE](ARCHITECTURE.md#limitaciones-conocidas-y-deuda-técnica-aceptada).
+
+---
+
+## Caída provocada: proveedor de correo, Mailpit (2026-12-08)
+
+Segundo ensayo, sobre el stack local. Registro en [evidence/caida-mailpit.txt](evidence/caida-mailpit.txt).
+
+### Impacto
+- Con el correo caído, 3 cancelaciones y 3 reservas se aceptaron con normalidad (directo a Turnos).
+- Los 6 correos se atrasaron entre 3 y 4 minutos. Todos se enviaron al volver el proveedor; ninguno terminó en `failed`.
+- Alertmanager notifica por el mismo Mailpit, así que el aviso de la alerta tampoco pudo entregarse durante la caída.
+
+### Línea temporal (UTC)
+
+| Hora | Hecho |
+|---|---|
+| 03:12:47 | `docker compose stop mailpit` y 6 operaciones sobre turnos |
+| 03:13:12 | Circuito abierto tras 5 fallas (`email_circuit_open = 1`) |
+| 03:15:22 | `CircuitoCorreoAbierto` en firing |
+| 03:15:25 | `docker compose start mailpit` |
+| 03:15:29 | Llega el correo de la alerta |
+| 03:15:51 – 03:16:45 | Salen los 6 correos pendientes |
+| 03:16:29 | Llega el aviso de alerta resuelta |
+
+### Detección
+`email_circuit_open` pasó a 1 a los 25 s; `CircuitoCorreoAbierto` se activó 2 min después, visible en Prometheus.
+
+### Respuesta
+Se levantó Mailpit, sin reiniciar otros servicios.
+
+### Causa
+Parada intencional del proveedor de correo.
+
+### Acciones de mejora
+No requirió cambios de código: el circuito evitó que los correos agotaran sus intentos. Durante una caída del correo la alerta se mira en Prometheus o Alertmanager, no en el buzón; queda declarado en [ARCHITECTURE](ARCHITECTURE.md#limitaciones-conocidas-y-deuda-técnica-aceptada).
+
+---
+
 ## Incidente 1: Omisión de inicialización en volúmenes persistentes de MySQL
 
 ### Contexto y Síntomas

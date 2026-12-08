@@ -23,12 +23,9 @@
 - **Degradar, no caer:** los avisos pueden atrasarse; las reservas no se detienen por un problema de correo o de broker.
 
 ## Caída provocada (ver [`POSTMORTEM.md`](../POSTMORTEM.md))
-Ensayo planificado para la jornada de fallas:
-1. Generar reservas con k6 a carga constante.
-2. Detener RabbitMQ durante 2 minutos.
-3. Observar en Grafana: las reservas continúan, `outbox_oldest_age_seconds` crece y se dispara la alerta de 60 s.
-4. Levantar RabbitMQ: la outbox se vacía y los correos llegan a Mailpit, sin duplicados (`events_consumed_total{result="duplicate"}`).
-5. Segundo ensayo: detener Mailpit para abrir el circuito (`email_circuit_open = 1`) y verificar la recuperación.
+Dos ensayos ejecutados el 2026-12-08 sobre el stack local, con operaciones enviadas directo a Turnos (sin carga de k6):
+1. **RabbitMQ detenido 2 min 30 s:** las 3 reservas se aceptaron, se activaron `ServicioCaido` y `OutboxAtrasada`, y al volver el broker la outbox se vació en 6 s, sin duplicados ni mensajes en DLQ ([registro](../evidence/caida-rabbitmq.txt)).
+2. **Mailpit detenido 2 min 40 s:** el circuito se abrió (`email_circuit_open = 1`), se activó `CircuitoCorreoAbierto` y los 6 correos pendientes salieron al recuperarse, sin ninguno en `failed` ([registro](../evidence/caida-mailpit.txt)).
 
 ## Alternativas consideradas
 - **Publicar directo a RabbitMQ en la solicitud:** si el broker cae, la reserva falla o el evento se pierde. La outbox desacopla ambas cosas.

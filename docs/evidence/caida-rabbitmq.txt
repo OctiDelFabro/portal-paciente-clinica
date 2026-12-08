@@ -1,0 +1,36 @@
+Ensayo de caida de RabbitMQ, stack local, 2026-12-08. Horas en UTC. Reservas directas a Turnos (:8081 y :8091).
+
+03:08:13 inicial: outbox(pendientes, antiguedad_s)=(0.0, 0.0) alertas=[]
+03:08:13 inicial: consumidos={}
+03:08:13 inicial: dlq={'notifications': 0.0, 'historia-clinica': 0.0, 'medicos': 0.0} correos_en_mailpit=0
+03:08:14 PARADA: docker compose stop rabbitmq
+03:08:14 reserva puerto 8081 2026-12-22T12:30:00-03:00 -> HTTP 201 en 0.01s
+03:08:14 reserva puerto 8091 2026-12-23T12:30:00-03:00 -> HTTP 201 en 0.01s
+03:08:15 reserva puerto 8081 2027-01-14T12:30:00-03:00 -> HTTP 201 en 0.01s
+03:08:15 reservas aceptadas con el broker caido: 3
+03:08:25 alerta ServicioCaido[rabbitmq]=pending outbox=(3.0, 5.757)
+03:08:55 alerta ServicioCaido[rabbitmq]=firing outbox=(3.0, 38.831)
+03:09:30 alerta OutboxAtrasada[turnos]=pending outbox=(3.0, 74.847)
+03:10:00 alerta OutboxAtrasada[turnos]=firing outbox=(3.0, 104.863)
+03:10:45 antes de levantar: outbox(pendientes, antiguedad_s)=(3.0, 149.881) alertas=['OutboxAtrasada[turnos]=firing', 'ServicioCaido[rabbitmq]=firing']
+03:10:45 antes de levantar: consumidos={}
+03:10:45 antes de levantar: dlq={'notifications': 0.0, 'historia-clinica': 0.0, 'medicos': 0.0} correos_en_mailpit=2
+03:10:46 ARRANQUE: docker compose start rabbitmq
+03:10:52 outbox en 0 a los 6s del arranque
+03:11:01 sin alertas del incidente a los 15s del arranque
+03:11:31 final: outbox(pendientes, antiguedad_s)=(0.0, 0.0) alertas=[]
+03:11:31 final: consumidos={'historia-clinica/ok': 3.0, 'medicos/ok': 3.0, 'notifications/ok': 3.0}
+03:11:31 final: dlq={'notifications': 0.0, 'historia-clinica': 0.0, 'medicos': 0.0} correos_en_mailpit=6
+03:11:31 correo 03:11:04 asunto='[RESOLVED] OutboxAtrasada (critical)'
+03:11:31 correo 03:10:52 asunto='Confirmacion: Turno médico'
+03:11:31 correo 03:10:52 asunto='Confirmacion: Turno médico'
+03:11:31 correo 03:10:52 asunto='Confirmacion: Turno médico'
+03:11:31 correo 03:10:04 asunto='[FIRING] OutboxAtrasada (critical)'
+03:11:31 correo 03:08:54 asunto='[FIRING] ServicioCaido (critical)'
+03:11:31 logs outbox.broker_unavailable: 112
+03:11:31 logs outbox.batch_failed: 0
+03:11:31 logs consumer.reconnect: 27
+03:11:31 logs consumer.started: 2
+03:11:31 logs event.processed: 3
+03:11:31 logs event.duplicate: 0
+03:11:31 ids reservados: ['b7c42d70-3ca4-450c-8a3d-4b5f3b78a959', '482a6143-cac9-4141-b3b2-72a1b4a2ace4', '284d7d81-2885-44f9-a5b4-da23fe08f48c']
