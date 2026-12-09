@@ -1,0 +1,4 @@
+portal-paciente-clinica-turnos-1-1 cpu=60.39% mem=20.43MiB / 15.46GiB
+portal-paciente-clinica-turnos-2-1 cpu=62.52% mem=21.38MiB / 15.46GiB
+portal-paciente-clinica-mysql-1 cpu=114.15% mem=635.2MiB / 15.46GiB
+portal-paciente-clinica-gateway-1 cpu=21.01% mem=25.76MiB / 15.46GiB

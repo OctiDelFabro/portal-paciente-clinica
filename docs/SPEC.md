@@ -1,6 +1,6 @@
 # portal-paciente-clinica — Alcance y requisitos
-SPEC.md · Versión 0.3 · Entrega 2
-Esta versión registra las decisiones funcionales confirmadas por el grupo. Los puntos todavía no acordados se identifican expresamente como pendientes o propuestas por validar. El documento describe el sistema a construir; no acredita funcionalidades implementadas.
+SPEC.md · Versión 1.0 · Entrega final (09/12/2026)
+Esta versión registra las decisiones funcionales del grupo y el estado final de cada requisito. Las secciones 1 a 5 conservan el texto de requisitos de las entregas anteriores (donde dice "pendiente" o "será", el estado vigente es el de la sección 7); la sección 7 indica, requisito por requisito, qué quedó implementado, cómo se verifica y qué quedó fuera de alcance.
 ## 1. Dominio y objetivo
 Dominio aprobado: portal paciente de una única clínica. El sistema permitirá buscar médicos y especialidades, gestionar turnos propios y de menores a cargo, organizar la agenda médica y consultar o registrar información de la historia clínica según el rol y la relación con el paciente.
 ## 2. Actores y funciones confirmadas
@@ -58,24 +58,34 @@ Antes del 23/10/2026: Capacidad propia seleccionada: Notificaciones. Grupo consu
 El frontend utilizará React y TypeScript. La arquitectura se documenta en docs/ARCHITECTURE.md, apoyada en los diagramas de contexto y contenedores. D1 registra los límites y la propiedad de los datos; D8 registra el contrato propio; D3 inicial justificará la persistencia y D5 inicial la comunicación. El README explicará el proyecto y la ejecución de lo disponible.
 El proyecto y el repositorio se llaman portal-paciente-clinica. El repositorio público está disponible en https://github.com/OctiDelFabro/portal-paciente-clinica. Esta especificación está publicada en main junto con el código y deberá mantenerse actualizada. Los puntos pendientes anteriores se resolverán por etapas antes de considerar cerrado el diseño correspondiente.
 ## 6. Estado de este paquete
-Se incorporan las respuestas posteriores a la última versión guardada en Drive y se adjuntan contrato, mock y estructura inicial. Este archivo no acredita funcionalidades clínicas implementadas. El contenido completo de la primera entrega está publicado en main del repositorio público.
+Entrega final: los requisitos RF-01 a RF-14 están implementados y verificados según la sección 7. La evidencia de pruebas, cobertura, carga y recorridos reales está en [VERIFICACION](VERIFICACION.md).
 
-## 7. Estado de implementación tras la auditoría funcional (11/11/2026)
+## 7. Estado de implementación final
 
-| Requisito | Implementación y límite |
-|---|---|
-| RF-01 | Búsqueda y filtros; próximo libre autoritativo de Turnos y orden global antes de paginar, hasta 1000 resultados. |
-| RF-02/RF-03 | Reserva/cancelación propias, de menor verificado y por recepción; 24 h, habilitación actual, horarios, bloqueo, edad y no superposición. |
-| RF-04 | Reprogramación atómica que conserva el original si falla; nuevo ID, duración/tarifa actuales y eventos transaccionales. |
-| RF-05 | Vínculo verificado, selector y gestión de turnos/historia/avisos. El acceso del responsable cesa a los 18 años. |
-| RF-06/RF-07 | Configuración persistida por médico, duración para nuevas reservas; rechaza dejar reservas fuera del horario. Bloqueo cancela afectados con excepción de 24 h; levantarlo no restaura reservas. |
-| RF-08/RF-09 | Agenda propia, consulta/asignación por recepción y notas del médico asignado desde el inicio del turno. |
-| RF-10 | Historia propia y lectura autorizada para médico/responsable; recepción/admin rechazados. |
-| RF-11/RF-13 | Registro propio y alta/edición/búsqueda/verificación por recepción. DNI normalizado único para nuevas escrituras; corrección manual de duplicados anteriores. |
-| RF-12 | Correo/avisos de reserva, cancelación, reprogramación y recordatorios; bandeja y lectura por dueño/responsable. Generación cada minuto con deduplicación e invalidación de recordatorios obsoletos. |
-| RF-14 | API de socios con idempotencia, aislamiento, precio persistido y mismas reglas de reserva. |
+Todos los requisitos están **implementados**. "Verificación" nombra dónde se comprueba el criterio de aceptación: pruebas unitarias del paquete indicado, pruebas de integración con MySQL/MongoDB/RabbitMQ/Redis/OpenSearch reales (`go test -tags integration`), y el recorrido e2e (`frontend/tests/e2e.mjs`). Los números de cobertura están en [VERIFICACION](VERIFICACION.md).
 
-Las reglas concretas, compatibilidad con datos anteriores, rutas, pruebas y despliegue están en [AUDITORIA-FUNCIONAL-CORRECCIONES.md](AUDITORIA-FUNCIONAL-CORRECCIONES.md). Esta tabla describe código; el CI y el despliegue deben verificarse por separado. Los pendientes anteriores sobre DNI, mayoría de edad, modificación de horarios con reservas y notas anticipadas quedan resueltos por las reglas de ese documento; correcciones de notas clínicas y verificación documental externa no se agregan a este alcance.
+| Requisito | Estado | Criterio de aceptación cumplido | Verificación |
+|---|---|---|---|
+| RF-01 Búsqueda | Implementado | Búsqueda por texto y especialidad, filtro de menores, orden por próximo libre calculado por Turnos y orden global antes de paginar (hasta 1000 resultados). Campos, filtros y orden quedaron definidos por esos parámetros; un orden inválido se rechaza con 422. | Médicos `httpapi`/`domain`/`app`, integración OpenSearch, e2e (listado de profesionales) |
+| RF-02 Reserva | Implementado | Reserva propia, de menor verificado y por recepción; rechazo con menos de 24 h, fuera de agenda, sobre horario ocupado o bloqueado, a paciente no habilitado y a menor con médico que no los atiende (422). Sin superposición ni bajo concurrencia (bloqueo por médico en MySQL). | Turnos `domain`/`app`, integración `mysqlstore` (concurrencia), k6 `booking-peak`, e2e |
+| RF-03 Cancelación | Implementado | Con 24 h o más se permite; con menos se rechaza informando el motivo. Excepción: bloqueo del médico. | Turnos `domain`/`app`, e2e (cancelación y correo) |
+| RF-04 Reprogramación | Implementado | Atómica: cancela el original y crea el reemplazo en una transacción; ante cualquier fallo se conserva el original. Exige 24 h sobre original y destino. | Turnos `app`, integración `mysqlstore` (rollback) |
+| RF-05 Menores | Implementado | Recepción verifica y registra el vínculo; solo el responsable habilitado reserva, cancela, reprograma y consulta la historia. El acceso cesa a los 18 años (fecha civil de Argentina); las relaciones históricas no se borran. Datos de verificación y mayoría de edad: resueltos por esta regla. | Pacientes `service`, Historia clínica `access` |
+| RF-06 Agenda | Implementado | Horarios y duración persistidos por médico en Turnos; la disponibilidad responde a esa configuración. La duración nueva solo afecta nuevas reservas; un cambio de horarios que dejaría reservas vigentes fuera de la ventana se rechaza (409). | Turnos `app` (`agenda_test`), integración `mysqlstore` |
+| RF-07 Bloqueo | Implementado | Cancela los turnos superpuestos (incluso dentro de 24 h), conserva los demás y emite los avisos en la misma transacción; levantar el bloqueo no restaura reservas. Si el correo falla, la cancelación se mantiene, el aviso queda en el portal y el correo se reintenta. | Turnos `app`, Notificaciones `service`, integración, simulacro de caída de correo (POSTMORTEM) |
+| RF-08 Consulta de agendas | Implementado | El médico ve su agenda; recepción consulta la de cualquier médico y filtra por paciente. | Turnos `app` (`TestDoctorSeesOnlyOwnAppointments`, `TestListAppointmentsByRole`) |
+| RF-09 Atenciones | Implementado | El médico asignado registra notas asociadas al turno y al paciente desde el inicio del turno (antes: 422 `APPOINTMENT_NOT_STARTED`). Campo de la atención: texto de la nota con autor y fecha. La corrección de notas ya registradas **no se incluye** en el alcance. | Historia clínica `service`/`api`/`repository` |
+| RF-10 Historia clínica | Implementado | Acceso del paciente, del responsable habilitado y del médico con turno vigente o previo; un único turno cancelado no habilita; recepción y admin reciben rechazo. | Historia clínica `access` |
+| RF-11 Pacientes | Implementado | Recepción registra, edita y busca pacientes (nombre, DNI, correo) y verifica datos antes de habilitar. DNI normalizado y único para nuevas escrituras (409 `DOCUMENT_TAKEN`); los duplicados anteriores se corrigen manualmente. Campos obligatorios: nombre, DNI y nacimiento. | Pacientes `service` (`management_test`), integración `api` |
+| RF-12 Notificaciones | Implementado | Correo y aviso en el portal por reserva, cancelación y reprogramación, y recordatorio 24 h antes (generado cada minuto, sin duplicados entre réplicas, invalidado si el turno se cancela o reprograma). A un menor se avisa a él y a su responsable, o solo al responsable si no tiene correo. API externa: plantilla inexistente o parámetros inválidos se rechazan, 202 sin afirmar el envío, idempotencia de 24 h. Proveedor de correo del entorno: Mailpit; no hay proveedor SMTP real. | Notificaciones `service`/`api`, integración RabbitMQ/MySQL, e2e (correos en Mailpit) |
+| RF-13 Registro y habilitación | Implementado | Una cuenta nueva queda pendiente; recepción la verifica y habilita; antes de eso no puede reservar ni consultar historias (`PATIENT_NOT_ENABLED`). | Pacientes `service`/`api`, e2e (registro, habilitación, reserva) |
+| RF-14 Turnos para socios | Implementado | 401 sin clave válida; aislamiento entre consumidores; misma `Idempotency-Key` y datos devuelve el mismo turno sin cobrar de nuevo, con otros datos 409; precio vigente persistido por reserva; la cancelación no reintegra. Límite por consumidor (429). | Gateway, Turnos `httpapi`/`app`, `scripts/check_turnos_contract.py`, k6 (`booking-peak`, `booking-ramp`) |
+
+Las reglas concretas, rutas y compatibilidad con datos anteriores están en [AUDITORIA-FUNCIONAL-CORRECCIONES.md](AUDITORIA-FUNCIONAL-CORRECCIONES.md).
+
+**Fuera de alcance, por decisión:** corrección de notas clínicas ya registradas, verificación documental con un servicio externo de identidad, recuperación automática de cuentas, y proveedor SMTP real.
+
+**Capacidad consumida (ADR-009):** Turnos consume la estimación energética de RenewableEnergy. El adaptador y su test de contrato están implementados; por defecto Compose usa `provider-stub` y falta registrar una verificación contra el proveedor real.
 
 ## 8. Bonus incorporado al alcance
 

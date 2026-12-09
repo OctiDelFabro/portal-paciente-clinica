@@ -1,0 +1,160 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/booking-ramp.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 400 max VUs, 25s max duration (incl. graceful stop):
+              * booking_ramp: 400 looping VUs for 20s (gracefulStop: 5s)
+
+
+running (01.0s), 400/400 VUs, 257 complete and 0 interrupted iterations
+booking_ramp   [   5% ] 400 VUs  01.0s/20s
+
+running (02.0s), 400/400 VUs, 561 complete and 0 interrupted iterations
+booking_ramp   [  10% ] 400 VUs  02.0s/20s
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:27Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:28Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:28Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+
+running (03.0s), 400/400 VUs, 985 complete and 0 interrupted iterations
+booking_ramp   [  15% ] 400 VUs  03.0s/20s
+time="2026-12-09T22:51:28Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:28Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:28Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:28Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:28Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+time="2026-12-09T22:51:29Z" level=info msg="inesperado 504: {\"error\":{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"El servicio no respondio a tiempo; el resultado puede ser indeterminado.\"}}\n" source=console
+
+running (04.0s), 400/400 VUs, 1426 complete and 0 interrupted iterations
+booking_ramp   [  20% ] 400 VUs  04.0s/20s
+
+running (05.0s), 400/400 VUs, 1834 complete and 0 interrupted iterations
+booking_ramp   [  25% ] 400 VUs  05.0s/20s
+
+running (06.0s), 400/400 VUs, 2259 complete and 0 interrupted iterations
+booking_ramp   [  30% ] 400 VUs  06.0s/20s
+
+running (07.0s), 400/400 VUs, 2710 complete and 0 interrupted iterations
+booking_ramp   [  35% ] 400 VUs  07.0s/20s
+
+running (08.0s), 400/400 VUs, 3139 complete and 0 interrupted iterations
+booking_ramp   [  40% ] 400 VUs  08.0s/20s
+
+running (09.0s), 400/400 VUs, 3607 complete and 0 interrupted iterations
+booking_ramp   [  45% ] 400 VUs  09.0s/20s
+
+running (10.0s), 400/400 VUs, 4062 complete and 0 interrupted iterations
+booking_ramp   [  50% ] 400 VUs  10.0s/20s
+
+running (11.0s), 400/400 VUs, 4480 complete and 0 interrupted iterations
+booking_ramp   [  55% ] 400 VUs  11.0s/20s
+
+running (12.0s), 400/400 VUs, 4936 complete and 0 interrupted iterations
+booking_ramp   [  60% ] 400 VUs  12.0s/20s
+
+running (13.0s), 400/400 VUs, 5410 complete and 0 interrupted iterations
+booking_ramp   [  65% ] 400 VUs  13.0s/20s
+
+running (14.0s), 400/400 VUs, 5836 complete and 0 interrupted iterations
+booking_ramp   [  70% ] 400 VUs  14.0s/20s
+
+running (15.0s), 400/400 VUs, 6275 complete and 0 interrupted iterations
+booking_ramp   [  75% ] 400 VUs  15.0s/20s
+
+running (16.0s), 400/400 VUs, 6669 complete and 0 interrupted iterations
+booking_ramp   [  80% ] 400 VUs  16.0s/20s
+
+running (17.0s), 400/400 VUs, 7118 complete and 0 interrupted iterations
+booking_ramp   [  85% ] 400 VUs  17.0s/20s
+
+running (18.0s), 400/400 VUs, 7583 complete and 0 interrupted iterations
+booking_ramp   [  90% ] 400 VUs  18.0s/20s
+
+running (19.0s), 400/400 VUs, 8060 complete and 0 interrupted iterations
+booking_ramp   [  95% ] 400 VUs  19.0s/20s
+
+running (20.0s), 400/400 VUs, 8549 complete and 0 interrupted iterations
+booking_ramp   [ 100% ] 400 VUs  20.0s/20s
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 8961   431.744416/s
+    checks_succeeded...: 97.34% 8723 out of 8961
+    checks_failed......: 2.65%  238 out of 8961
+
+    ✗ valid booking outcome (201, 409 or 429)
+      ↳  97% — ✓ 8723 / ✗ 238
+
+    CUSTOM
+    resp_201.......................: 120    5.781646/s
+    resp_409.......................: 8603   414.495839/s
+    resp_504.......................: 238    11.466931/s
+
+    HTTP
+    http_req_duration..............: avg=856.54ms min=20.64ms med=786.25ms max=2.05s p(90)=1.51s p(95)=1.78s
+      { expected_response:true }...: avg=595.72ms min=29.48ms med=531.95ms max=1.8s  p(90)=1.12s p(95)=1.32s
+    http_req_failed................: 98.66% 8841 out of 8961
+    http_reqs......................: 8961   431.744416/s
+
+    EXECUTION
+    iteration_duration.............: avg=907.89ms min=71.38ms med=837.34ms max=2.12s p(90)=1.56s p(95)=1.83s
+    iterations.....................: 8961   431.744416/s
+    vus............................: 400    min=400          max=400
+    vus_max........................: 400    min=400          max=400
+
+    NETWORK
+    data_received..................: 3.0 MB 145 kB/s
+    data_sent......................: 2.5 MB 121 kB/s
+
+
+
+
+running (20.8s), 000/400 VUs, 8961 complete and 0 interrupted iterations
+booking_ramp ✓ [ 100% ] 400 VUs  20s

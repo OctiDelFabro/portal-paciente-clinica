@@ -91,6 +91,8 @@ Alertas configuradas en `infra/alerts.yml` (Prometheus, http://127.0.0.1:9090/al
 
 **Alertmanager** (`infra/alertmanager.yml`, http://127.0.0.1:9093) agrupa las alertas y las envía por correo a Mailpit (http://127.0.0.1:8025). Una alerta `ServicioCaido` inhibe las de severidad `warning` del mismo job. Prometheus guarda sus datos en un volumen (retención 15 días) y se recarga con `POST /-/reload`. La infraestructura se mide con el plugin `rabbitmq_prometheus` y los exporters de Redis, MySQL y MongoDB (jobs `rabbitmq`, `redis`, `mysql`, `mongodb`).
 
+**Decisión sobre Alertmanager y exporters (09/12/2026):** la consigna pide "una alerta" y no exige un sistema de notificación ni exporters. Se incorporaron igual y se **mantienen**: la alerta de Prometheus solo se ve en su pantalla, mientras que con Alertmanager llega como correo a Mailpit y puede mostrarse en la presentación; los exporters permiten alertar por la caída de las bases de datos y por las conexiones de MySQL. Ya estaban probados en el simulacro de caída de RabbitMQ (ver [POSTMORTEM](../POSTMORTEM.md)) y quitarlos obligaría a rehacer esa evidencia. Costo asumido: cuatro contenedores más en el stack (Alertmanager y los exporters de Redis, MySQL y MongoDB) y una dependencia del mismo Mailpit que se usa para los correos del portal (limitación declarada en [ARCHITECTURE](../ARCHITECTURE.md)). No se agregan más componentes de observabilidad.
+
 ## Alternativas consideradas
 - **Logs de texto libre:** más simples, pero no se pueden filtrar por `correlation_id` ni contar eventos.
 - **Solo logs, sin métricas:** obliga a contar líneas para ver tasas y percentiles; es caro y lento.

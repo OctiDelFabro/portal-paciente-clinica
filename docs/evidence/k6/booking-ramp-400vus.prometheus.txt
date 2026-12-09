@@ -1,0 +1,5 @@
+ventana=27s
+lock_wait_p95_s=0.2053100753323464
+lock_wait_p50_s=0.0784652370513494
+reparto turnos-1:8081 5266
+reparto turnos-2:8081 6281

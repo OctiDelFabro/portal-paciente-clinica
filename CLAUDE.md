@@ -16,7 +16,7 @@ Antes de agregar, cambiar o proponer algo, revisá qué pide el proyecto y ajust
 
 Resumen de lo que la consigna exige en observabilidad (2.10 y 6): logs estructurados, métricas, trazas y un tablero, más **una alerta** para usar en la presentación. No exige Alertmanager ni exporters.
 
-Caso real: se agregaron Alertmanager y exporters que ningún documento pedía, y hubo que deshacerlos. El ADR-011 deja explícito que no hay Alertmanager.
+Decisión del 09/12/2026: Alertmanager y los exporters (Redis, MySQL, MongoDB) **se mantienen**. Se agregaron sin que la consigna los pidiera, pero ya funcionan, se usaron en el simulacro del POSTMORTEM (la alerta llegó como correo a Mailpit) y quitarlos obligaría a reescribir documentos y repetir el ensayo. Están documentados en el ADR-011. No se agregan más herramientas de observabilidad.
 
 ## Datos útiles
 

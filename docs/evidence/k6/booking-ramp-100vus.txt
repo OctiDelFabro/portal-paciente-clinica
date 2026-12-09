@@ -1,0 +1,110 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/booking-ramp.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 25s max duration (incl. graceful stop):
+              * booking_ramp: 100 looping VUs for 20s (gracefulStop: 5s)
+
+
+running (01.0s), 100/100 VUs, 250 complete and 0 interrupted iterations
+booking_ramp   [   5% ] 100 VUs  01.0s/20s
+
+running (02.0s), 100/100 VUs, 546 complete and 0 interrupted iterations
+booking_ramp   [  10% ] 100 VUs  02.0s/20s
+
+running (03.0s), 100/100 VUs, 969 complete and 0 interrupted iterations
+booking_ramp   [  15% ] 100 VUs  03.0s/20s
+
+running (04.0s), 100/100 VUs, 1421 complete and 0 interrupted iterations
+booking_ramp   [  20% ] 100 VUs  04.0s/20s
+
+running (05.0s), 100/100 VUs, 1882 complete and 0 interrupted iterations
+booking_ramp   [  25% ] 100 VUs  05.0s/20s
+
+running (06.0s), 100/100 VUs, 2353 complete and 0 interrupted iterations
+booking_ramp   [  30% ] 100 VUs  06.0s/20s
+
+running (07.0s), 100/100 VUs, 2816 complete and 0 interrupted iterations
+booking_ramp   [  35% ] 100 VUs  07.0s/20s
+
+running (08.0s), 100/100 VUs, 3238 complete and 0 interrupted iterations
+booking_ramp   [  40% ] 100 VUs  08.0s/20s
+
+running (09.0s), 100/100 VUs, 3716 complete and 0 interrupted iterations
+booking_ramp   [  45% ] 100 VUs  09.0s/20s
+
+running (10.0s), 100/100 VUs, 4200 complete and 0 interrupted iterations
+booking_ramp   [  50% ] 100 VUs  10.0s/20s
+
+running (11.0s), 100/100 VUs, 4671 complete and 0 interrupted iterations
+booking_ramp   [  55% ] 100 VUs  11.0s/20s
+
+running (12.0s), 100/100 VUs, 5138 complete and 0 interrupted iterations
+booking_ramp   [  60% ] 100 VUs  12.0s/20s
+
+running (13.0s), 100/100 VUs, 5559 complete and 0 interrupted iterations
+booking_ramp   [  65% ] 100 VUs  13.0s/20s
+
+running (14.0s), 100/100 VUs, 6022 complete and 0 interrupted iterations
+booking_ramp   [  70% ] 100 VUs  14.0s/20s
+
+running (15.0s), 100/100 VUs, 6477 complete and 0 interrupted iterations
+booking_ramp   [  75% ] 100 VUs  15.0s/20s
+
+running (16.0s), 100/100 VUs, 6949 complete and 0 interrupted iterations
+booking_ramp   [  80% ] 100 VUs  16.0s/20s
+
+running (17.0s), 100/100 VUs, 7424 complete and 0 interrupted iterations
+booking_ramp   [  85% ] 100 VUs  17.0s/20s
+
+running (18.0s), 100/100 VUs, 7894 complete and 0 interrupted iterations
+booking_ramp   [  90% ] 100 VUs  18.0s/20s
+
+running (19.0s), 100/100 VUs, 8324 complete and 0 interrupted iterations
+booking_ramp   [  95% ] 100 VUs  19.0s/20s
+
+running (20.0s), 100/100 VUs, 8796 complete and 0 interrupted iterations
+booking_ramp   [ 100% ] 100 VUs  20.0s/20s
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 8901    440.664829/s
+    checks_succeeded...: 100.00% 8901 out of 8901
+    checks_failed......: 0.00%   0 out of 8901
+
+    ✓ valid booking outcome (201, 409 or 429)
+
+    CUSTOM
+    resp_201.......................: 120    5.940881/s
+    resp_409.......................: 8781   434.723949/s
+
+    HTTP
+    http_req_duration..............: avg=175.05ms min=40.06ms med=161.24ms max=703.59ms p(90)=251.41ms p(95)=291.85ms
+      { expected_response:true }...: avg=249.28ms min=40.06ms med=246.08ms max=676.33ms p(90)=380.58ms p(95)=419.92ms
+    http_req_failed................: 98.65% 8781 out of 8901
+    http_reqs......................: 8901   440.664829/s
+
+    EXECUTION
+    iteration_duration.............: avg=225.8ms  min=92.15ms med=211.85ms max=757.9ms  p(90)=302.41ms p(95)=344.46ms
+    iterations.....................: 8901   440.664829/s
+    vus............................: 100    min=100          max=100
+    vus_max........................: 100    min=100          max=100
+
+    NETWORK
+    data_received..................: 3.0 MB 148 kB/s
+    data_sent......................: 2.5 MB 123 kB/s
+
+
+
+
+running (20.2s), 000/100 VUs, 8901 complete and 0 interrupted iterations
+booking_ramp ✓ [ 100% ] 100 VUs  20s

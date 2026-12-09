@@ -36,6 +36,14 @@ El entorno de edición no dispone de Docker. **Compilación de integración no s
 7. Cancelar con un motivo de hasta 200 caracteres y comprobar lista, evento y correo. No repetir automáticamente escrituras cuando la respuesta indique resultado incierto: consultar primero su estado.
 8. Detener y recuperar OpenSearch para verificar que la reentrega completa la indexación pendiente. En un broker vacío, publicar antes de iniciar consumidores y comprobar todas las colas.
 
+## Techo de carga (09/12/2026)
+
+`infra/k6/booking-ramp.js` se corrió con 20, 50, 100, 200 y 400 usuarios virtuales (20 s por nivel, límite de socio elevado, dos réplicas de Turnos). El rendimiento se estabiliza en ~430–450 solicitudes por segundo desde los 50 usuarios, la latencia p95 pasa de 104 ms a 1,78 s entre 50 y 400 usuarios y a 400 aparecen 504 del gateway (2,7 %). Tabla, análisis y límites de la medición en [ADR-013](adr/ADR-013-Capacidad-y-costos.md); salidas crudas en `docs/evidence/k6/booking-ramp-*`.
+
+## Tests de integración (09/12/2026)
+
+`go test -tags integration -p 1 ./...` se ejecutó el 09/12/2026 con Docker contra MySQL, RabbitMQ, MongoDB, Redis y OpenSearch reales (testcontainers): los 30 paquetes con pruebas pasaron, sin fallos. Las pruebas más largas fueron las de Turnos sobre MySQL (139 s) y Notificaciones (63 s), que levantan contenedores reales.
+
 ## Test e2e contra el stack real (09/12/2026)
 
 `frontend/tests/e2e.mjs` recorre, sin respuestas simuladas, navegador → frontend compilado → gateway → Pacientes, Médicos (OpenSearch) y Turnos → RabbitMQ → Notificaciones → Mailpit:
