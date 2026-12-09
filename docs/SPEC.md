@@ -76,3 +76,7 @@ Se incorporan las respuestas posteriores a la última versión guardada en Drive
 | RF-14 | API de socios con idempotencia, aislamiento, precio persistido y mismas reglas de reserva. |
 
 Las reglas concretas, compatibilidad con datos anteriores, rutas, pruebas y despliegue están en [AUDITORIA-FUNCIONAL-CORRECCIONES.md](AUDITORIA-FUNCIONAL-CORRECCIONES.md). Esta tabla describe código; el CI y el despliegue deben verificarse por separado. Los pendientes anteriores sobre DNI, mayoría de edad, modificación de horarios con reservas y notas anticipadas quedan resueltos por las reglas de ese documento; correcciones de notas clínicas y verificación documental externa no se agregan a este alcance.
+
+## 8. Bonus incorporado al alcance
+
+Se incorpora un desafío adicional, anunciado en la Entrega 2: **tests e2e**. El recorrido automatizado `frontend/tests/e2e.mjs` (`npm run test:e2e`) cubre registro, habilitación por recepción, ingreso, reserva, correo de confirmación en Mailpit, cancelación y correo de cancelación, sobre el stack real. Detalle y resultados en [VERIFICACION](VERIFICACION.md). El segundo desafío anunciado (actualizaciones en tiempo real) no forma parte del alcance entregado.

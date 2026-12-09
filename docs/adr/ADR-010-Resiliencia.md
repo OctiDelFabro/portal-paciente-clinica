@@ -31,3 +31,10 @@ Dos ensayos ejecutados el 2026-12-08 sobre el stack local, con operaciones envia
 - **Publicar directo a RabbitMQ en la solicitud:** si el broker cae, la reserva falla o el evento se pierde. La outbox desacopla ambas cosas.
 - **Reencolar inmediatamente (`requeue=true`):** genera un bucle caliente que satura al consumidor; se usan esperas crecientes.
 - **Reintentos infinitos de correo:** ocultan una caída del proveedor; con cuatro intentos el estado `failed` queda visible para el consumidor.
+
+## Consecuencias
+- Las reservas siguen funcionando ante la caída del broker o del correo, y los ensayos del 08/12 lo comprobaron (ver [POSTMORTEM](../POSTMORTEM.md)). A cambio, los avisos, el índice de búsqueda y la historia clínica se atrasan mientras dura la falla.
+- La entrega es al menos una vez: puede haber duplicados, que el inbox y la idempotencia absorben, salvo un correo que el proveedor acepte y cuya respuesta se pierda.
+- Una escritura cuya respuesta no llega se informa como resultado indeterminado (504) y no se reintenta sola.
+- Los mensajes en DLQ requieren inspección y reproceso manual: no hay herramienta de reproceso.
+- RabbitMQ es un único nodo con colas `classic`: una caída prolongada del broker no se tolera sin demora de eventos.

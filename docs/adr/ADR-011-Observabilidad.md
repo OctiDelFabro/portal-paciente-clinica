@@ -96,5 +96,12 @@ Alertas configuradas en `infra/alerts.yml` (Prometheus, http://127.0.0.1:9090/al
 - **Solo logs, sin métricas:** obliga a contar líneas para ver tasas y percentiles; es caro y lento.
 - **Etiquetar métricas por paciente:** se descarta por cardinalidad y privacidad; los casos puntuales se buscan en logs y trazas.
 
+## Consecuencias
+- Una operación se puede seguir entre servicios con `correlation_id` y `trace_id`, y las métricas con etiquetas acotadas permiten responder las preguntas de la tabla sin guardar datos personales.
+- Mantener esas etiquetas acotadas y la lista de campos de log es una disciplina del equipo: una métrica nueva debe responder una pregunta concreta.
+- Los logs no se agregan en un almacén central: se leen con `docker logs` o Dozzle y se pierden al recrear un contenedor.
+- Las trazas viven en memoria de Jaeger y se pierden al reiniciarlo. No se trazan las bases de datos.
+- Las alertas se notifican solo por correo a Mailpit: sirven para la demostración, no para una guardia real.
+
 ## Pendientes
 Agregación de logs (Loki o equivalente). OpenSearch no tiene exporter. Alertmanager notifica solo por correo a Mailpit: en producción haría falta un receptor real (SMTP externo, Slack o similar).

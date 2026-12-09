@@ -23,7 +23,7 @@ Se anuncian dos desafíos para incorporar al alcance (pendiente de confirmación
 1. **Tests e2e:** recorrido automatizado frontend → gateway → servicios → Mailpit.
 2. **Actualizaciones en tiempo real:** avisos del portal (`portal_notices`) enviados al frontend por Server-Sent Events.
 
-Cierre en la presentación final: no se implementó SSE; la lista de turnos se actualiza por consulta periódica cada 15 s. Los recorridos de navegador automatizados usan respuestas HTTP simuladas; no hay un e2e contra la infraestructura completa.
+Cierre en la presentación final: el bonus de **tests e2e** está implementado (`frontend/tests/e2e.mjs`, `npm run test:e2e`; ver [VERIFICACION](VERIFICACION.md)). El de **tiempo real (SSE)** no se implementó: la lista de turnos se actualiza por consulta periódica cada 15 s.
 
 ## Demostración sugerida (10 minutos)
 1. `docker compose up --build`.

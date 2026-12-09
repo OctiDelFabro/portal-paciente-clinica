@@ -39,6 +39,12 @@ El cuello esperado **no es la CPU de Turnos**: es la serialización por médico 
 3. **Acortar la transacción:** validar actores antes de abrir la transacción (ya implementado) y mantener solo lectura y escritura bajo bloqueo.
 4. **Cola de reservas por médico:** solo si las anteriores no alcanzan; cambia la experiencia a asíncrona.
 
+## Consecuencias
+- Con 20 usuarios virtuales no se llegó a saturación, pero el rendimiento por médico queda acotado por la transacción serializada en MySQL: más réplicas de Turnos no lo mejoran.
+- El techo del sistema completo no está medido; habría que subir la carga hasta que `booking_lock_wait_seconds` y el p95 crezcan.
+- La protección por consumidor (límite de 60 solicitudes por minuto) evita que un socio sature la capacidad, y a cambio devuelve 429 a quien la excede.
+- Costos y tarifa son estimaciones iniciales que se confirmarán con costos medidos.
+
 ## Estimación de costos inicial (a validar)
 Despliegue mínimo de la capacidad publicada (Turnos + MySQL + RabbitMQ + Notificaciones + gateway) para la presentación:
 - Una VM pequeña (2 vCPU, 4 GB) con Docker Compose, o el plan gratuito o de estudiantes de un proveedor de contenedores.

@@ -10,3 +10,5 @@ frontend/dist/
 CLAUDE.local.md
 .claude.json
 .claude/
+
+.env.bak*

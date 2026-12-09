@@ -59,6 +59,8 @@ cd frontend
 npm ci
 npm test
 npm run build
+# Con el stack levantado y el frontend compilado: recorrido e2e real, hasta Mailpit
+npm run test:e2e
 ```
 
 CI ejecuta estas suites en `.github/workflows/verify.yml`. Compilar las pruebas con `-run '^$'` solamente valida compilación; no acredita una integración ejecutada. Ver [evidencia y límites](docs/VERIFICACION.md).

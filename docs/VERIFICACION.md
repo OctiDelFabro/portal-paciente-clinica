@@ -15,6 +15,8 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:ui
+# Con el stack levantado (docker compose up -d):
+npm run test:e2e
 ```
 
 La suite unitaria cubre contratos HTTP, autorización y habilitación, contacto de cuentas nuevas/responsables, restricciones de agenda, reindexación tras fallos, conexión SQL única, límites de memoria, motivos Unicode y precios conservados. El cliente TypeScript real se empaqueta para probar IDs y envelopes, timeout del cuerpo y respuestas tardías de sesiones anteriores.
@@ -33,6 +35,35 @@ El entorno de edición no dispone de Docker. **Compilación de integración no s
 6. Como médico asignado, consultar agenda, abrir la historia y registrar una nota. Como otro médico sin relación, comprobar 403. Como paciente habilitado, leer la nota. Como recepción, comprobar 403 en clínica.
 7. Cancelar con un motivo de hasta 200 caracteres y comprobar lista, evento y correo. No repetir automáticamente escrituras cuando la respuesta indique resultado incierto: consultar primero su estado.
 8. Detener y recuperar OpenSearch para verificar que la reentrega completa la indexación pendiente. En un broker vacío, publicar antes de iniciar consumidores y comprobar todas las colas.
+
+## Test e2e contra el stack real (09/12/2026)
+
+`frontend/tests/e2e.mjs` recorre, sin respuestas simuladas, navegador → frontend compilado → gateway → Pacientes, Médicos (OpenSearch) y Turnos → RabbitMQ → Notificaciones → Mailpit:
+
+1. Registra una cuenta nueva y la habilita desde recepción (por API).
+2. Ingresa desde el navegador y ve el listado de profesionales.
+3. Reserva el primer horario libre y recibe "Turno confirmado".
+4. Comprueba que el correo de confirmación llegó a Mailpit.
+5. Cancela el turno desde "Mis turnos".
+6. Comprueba que el correo de cancelación llegó a Mailpit.
+
+Se ejecutó dos veces seguidas el 09/12/2026 sobre el stack local y pasó las seis comprobaciones en ambas. Cada corrida usa una cuenta nueva y deja el horario libre. No se ejecuta en GitHub Actions: requiere el stack completo.
+
+## Cobertura de tests unitarios (09/12/2026)
+
+Medida con `go test -cover ./...`. Se listan los paquetes con reglas de negocio; los adaptadores de MySQL, Mongo, Redis y OpenSearch se verifican con las pruebas de integración contra dependencias reales (`-tags integration`), no con pruebas unitarias.
+
+| Paquete | Cobertura |
+|---|---|
+| Turnos, dominio (`turnos/internal/domain`) | 83,5 % |
+| Turnos, aplicación (`turnos/internal/app`) | 73,9 % |
+| Médicos, dominio y aplicación | 97,0 % y 80,6 % |
+| Pacientes, servicio | 82,4 % |
+| Historia clínica, acceso y servicio | 83,7 % y 75,0 % |
+| Notificaciones, servicio | 51,1 % |
+| Gateway | 81,6 % |
+
+Notificaciones, servicio, es el valor más bajo: el envío (`RunDelivery`) y el manejo de eventos (`HandleEvent`) se cubren con las pruebas de integración y con el ensayo de caída de Mailpit.
 
 ## Mediciones de carga (04/12/2026)
 

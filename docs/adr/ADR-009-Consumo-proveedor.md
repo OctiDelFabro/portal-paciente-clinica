@@ -1,4 +1,5 @@
 # ADR-009 — Consumo de la capacidad del proveedor
+**Estado: aceptada e implementada.**
 
 Decisión D9 aceptada e implementada: Turnos consume `ArquitecturasoftwareRenewableEnergy` para estimar los kWh de los equipos de una consulta. Contrato versionado: `docs/contracts/providers/renewable-energy-v1`.
 
@@ -14,3 +15,16 @@ Decisión D9 aceptada e implementada: Turnos consume `ArquitecturasoftwareRenewa
 ## Operación y límites
 
 `PROVIDER_ENERGY_URL` y `PROVIDER_ENERGY_API_KEY` configuran el adaptador. Compose usa el stub local de forma predeterminada. La presencia del contrato y las pruebas con stub no acredita una llamada al proveedor real; esa verificación requiere URL, credencial y coordinación del otro grupo. No se publican claves en documentación ni frontend.
+
+## Alternativas consideradas
+- **Llamar al proveedor desde el frontend o el gateway:** expondría la clave `X-API-Key` y sacaría la lógica de precio de Turnos, que es el servicio responsable del costo del turno.
+- **Estimar dentro de la transacción de reserva:** una caída o lentitud del proveedor bloquearía la reserva y mantendría tomados los bloqueos de agenda. Por eso se estima después del commit y con presupuesto de 1.200 ms.
+- **Rechazar la reserva si el proveedor falla:** la capacidad propia dependería de un servicio externo. Se prefiere confirmar con `energy.status=pending` y reestimar en segundo plano.
+- **Reintentar la estimación dentro del mismo pedido:** suma latencia al usuario; el worker reintenta cada minuto y el circuito corta las llamadas tras cinco fallos.
+- **Seguir redirecciones del proveedor:** podría reenviar `X-API-Key` a otro origen; se rechazan.
+
+## Consecuencias
+- La reserva no depende de la disponibilidad del proveedor: ante una caída el turno queda confirmado con el costo energético `pending` hasta que la reestimación lo completa.
+- El precio final de un turno puede conocerse después de la reserva; para que no cambie, cada turno conserva la tarifa por kWh del momento de reservar.
+- Hay un worker más que operar (lotes de hasta 20 turnos por minuto) y métricas del proveedor que vigilar.
+- Con `provider-stub` no se prueba el proveedor real: eso exige URL y credencial del otro grupo.
