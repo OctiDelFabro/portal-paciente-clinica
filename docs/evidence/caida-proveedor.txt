@@ -1,0 +1,51 @@
+Ensayo de caida del proveedor energetico (provider-stub), stack local, 2026-12-09. Horas en UTC.
+Reservas de pat-001 por el gateway del portal (:8080, JWT). Circuito: 0 cerrado, 2 abierto. Lo que vio el paciente: caida-proveedor.png.
+
+23:51:44 INICIO
+23:51:44 estado inicial: circuito={'turnos-2:8081': 0.0, 'turnos-1:8081': 0.0} solicitudes={} alertas=[]
+23:51:44 reserva normal 1: HTTP 201 en 12 ms, turnos-1, energia=estimated
+23:51:44 reserva normal 2: HTTP 201 en 13 ms, turnos-2, energia=estimated
+23:51:45 PARADA: docker compose stop provider-stub
+23:51:46 reserva sin proveedor 1: HTTP 201 en 1211 ms, turnos-1, energia=pending
+23:51:47 reserva sin proveedor 2: HTTP 201 en 1216 ms, turnos-2, energia=pending
+23:51:48 reserva sin proveedor 3: HTTP 201 en 1226 ms, turnos-1, energia=pending
+23:51:50 reserva sin proveedor 4: HTTP 201 en 1211 ms, turnos-2, energia=pending
+23:51:51 reserva sin proveedor 5: HTTP 201 en 1210 ms, turnos-1, energia=pending
+23:51:52 reserva sin proveedor 6: HTTP 201 en 1211 ms, turnos-2, energia=pending
+23:51:53 reserva sin proveedor 7: HTTP 201 en 1211 ms, turnos-1, energia=pending
+23:51:54 reserva sin proveedor 8: HTTP 201 en 1234 ms, turnos-2, energia=pending
+23:51:54 reserva sin proveedor 9: HTTP 201 en 10 ms, turnos-1, energia=pending
+23:51:54 reserva sin proveedor 10: HTTP 201 en 8 ms, turnos-2, energia=pending
+23:51:54 reserva sin proveedor 11: HTTP 201 en 9 ms, turnos-1, energia=pending
+23:51:54 reserva sin proveedor 12: HTTP 201 en 8 ms, turnos-2, energia=pending
+23:52:11 tras las reservas: circuito={'turnos-2:8081': 2.0, 'turnos-1:8081': 2.0} solicitudes={'ok': 2.0, 'timeout': 10.0, 'circuit_open': 4.0, 'transport': 3.0} alertas=['LatenciaP95Alta:pending']
+23:52:11 PAUSA para captura
+23:53:11 60 s despues: circuito={'turnos-2:8081': 2.0, 'turnos-1:8081': 2.0} solicitudes={'ok': 2.0, 'timeout': 12.0, 'circuit_open': 4.0, 'transport': 3.0} alertas=['LatenciaP95Alta:pending']
+23:53:11 reserva con circuito vencido: HTTP 201 en 9 ms, turnos-1, energia=pending
+23:53:11 reserva con circuito vencido: HTTP 201 en 9 ms, turnos-2, energia=pending
+23:53:28 antes de recuperar: circuito={'turnos-2:8081': 2.0, 'turnos-1:8081': 2.0} solicitudes={'ok': 2.0, 'timeout': 12.0, 'circuit_open': 6.0, 'transport': 3.0} alertas=['LatenciaP95Alta:pending']
+23:53:29 ARRANQUE: docker compose start provider-stub
+23:53:29 turnos con energia pendiente: 14 de 16
+23:53:48 turnos con energia pendiente: 0 de 16
+23:54:05 estado final: circuito={'turnos-2:8081': 0.0, 'turnos-1:8081': 0.0} solicitudes={'ok': 30.0, 'timeout': 12.0, 'circuit_open': 6.0, 'transport': 3.0} alertas=['LatenciaP95Alta:pending']
+23:54:05 FIN
+log turnos-1 23:51:46 provider.unavailable outcome=timeout attempt=1 duration_ms=1200
+log turnos-1 23:51:48 provider.unavailable outcome=timeout attempt=1 duration_ms=1200
+log turnos-1 23:51:51 provider.unavailable outcome=timeout attempt=1 duration_ms=1200
+log turnos-1 23:51:52 provider.unavailable outcome=timeout attempt=1 duration_ms=5001
+log turnos-1 23:51:53 provider.unavailable outcome=timeout attempt=2 duration_ms=1200
+log turnos-1 23:51:54 provider.unavailable outcome=circuit_open attempt=0 duration_ms=0
+log turnos-1 23:51:54 provider.unavailable outcome=circuit_open attempt=0 duration_ms=0
+log turnos-1 23:52:52 provider.unavailable outcome=timeout attempt=1 duration_ms=5000
+log turnos-1 23:53:11 provider.unavailable outcome=circuit_open attempt=0 duration_ms=0
+log turnos-1 23:53:47 energy.reestimated count=14
+log turnos-2 23:51:47 provider.unavailable outcome=timeout attempt=1 duration_ms=1200
+log turnos-2 23:51:50 provider.unavailable outcome=timeout attempt=1 duration_ms=1200
+log turnos-2 23:51:52 provider.unavailable outcome=timeout attempt=2 duration_ms=5000
+log turnos-2 23:51:52 provider.unavailable outcome=timeout attempt=1 duration_ms=1201
+log turnos-2 23:51:54 provider.unavailable outcome=timeout attempt=2 duration_ms=1200
+log turnos-2 23:51:54 provider.unavailable outcome=circuit_open attempt=0 duration_ms=0
+log turnos-2 23:51:54 provider.unavailable outcome=circuit_open attempt=0 duration_ms=0
+log turnos-2 23:52:52 provider.unavailable outcome=timeout attempt=1 duration_ms=5000
+log turnos-2 23:53:11 provider.unavailable outcome=circuit_open attempt=0 duration_ms=0
+log turnos-2 23:53:47 energy.reestimated count=14

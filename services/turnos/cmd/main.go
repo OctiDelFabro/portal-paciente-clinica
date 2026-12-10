@@ -59,7 +59,7 @@ func arsCents(key, def string) int64 {
 }
 
 // energyConfig wires the consultation energy cost (ADR-009). Without
-// PROVIDER_ENERGY_URL every portal appointment stays "pending" and is charged
+// PROVIDER_ENERGY_URL or PROVIDER_ENERGY_API_KEY every portal appointment stays "pending" and is charged
 // the base price only. The API key is never logged.
 func energyConfig(svc *app.Service) (enabled bool) {
 	svc.Tariff = domain.Tariff{
@@ -72,15 +72,10 @@ func energyConfig(svc *app.Service) (enabled bool) {
 		os.Exit(1)
 	}
 	svc.EnergyBudget = time.Duration(budgetMS) * time.Millisecond
-	url := os.Getenv("PROVIDER_ENERGY_URL")
-	if url == "" {
-		slog.Warn("PROVIDER_ENERGY_URL not set: energy cost stays pending", "event", "provider.disabled")
+	url, key := os.Getenv("PROVIDER_ENERGY_URL"), os.Getenv("PROVIDER_ENERGY_API_KEY")
+	if url == "" || key == "" {
+		slog.Warn("PROVIDER_ENERGY_URL or PROVIDER_ENERGY_API_KEY not set: energy cost stays pending", "event", "provider.disabled")
 		return false
-	}
-	key := os.Getenv("PROVIDER_ENERGY_API_KEY")
-	if key == "" {
-		slog.Error("PROVIDER_ENERGY_API_KEY is required when PROVIDER_ENERGY_URL is set")
-		os.Exit(1)
 	}
 	svc.Energy = energyprovider.New(url, key)
 	slog.Info("energy provider configured", "event", "provider.configured", "inline_budget_ms", budgetMS)

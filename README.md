@@ -18,12 +18,25 @@ La auditoría funcional incorpora edición/bloqueo de agenda, gestión de menore
 
 ## Ejecutar localmente
 
-Requisitos: Docker con Compose; Node.js 22 y npm para React. Para Go sin contenedores: Go 1.26 o posterior.
+Requisito: Docker con Compose. Un solo comando, desde la raíz del repositorio, levanta todo el sistema, incluido el frontend.
 
-1. Copiar `.env.example` a `.env`. Completar las contraseñas MySQL raíz y de los cuatro servicios, MongoDB, RabbitMQ y Grafana, `NOTIF_API_KEYS=consumidor:clave`, `JWT_SECRET` e `INTERNAL_API_KEY` (ambas de al menos 32 bytes). Usar valores locales; nunca subir `.env`. Evitar `@`, `:` y `/` en contraseñas insertadas en URLs/DSN. Las claves internas permanecen en el backend.
-2. Ejecutar `docker compose up -d --build`.
-3. En `frontend/`, ejecutar `npm ci` y `npm run dev`. Abrir http://127.0.0.1:5173. Vite redirige `/api` al gateway local en `8080`.
-4. Con `DEMO_PATIENT_PASSWORD` configurada, iniciar sesión con alguna cuenta de la tabla. La misma contraseña local sirve para todas las cuentas demo con correo.
+Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/start.ps1
+```
+
+Linux o macOS:
+
+```sh
+sh scripts/start.sh
+```
+
+Si no existe `.env`, el script lo crea a partir de `.env.example` con claves locales aleatorias; si ya existe, no lo modifica. Después ejecuta `docker compose up -d --build` y espera a que respondan los servicios. La primera vez tarda varios minutos, porque descarga y compila las imágenes. Al terminar, abrir http://127.0.0.1:5173.
+
+Iniciar sesión con alguna cuenta de la tabla. La contraseña de todas las cuentas demo con correo es `DEMO_PATIENT_PASSWORD`, en el `.env` generado. Nunca subir `.env`.
+
+Los puertos de la tabla de recursos deben estar libres. Para detener el sistema: `docker compose stop`.
 
 | Cuenta demo | Identidad | Estado/rol |
 |---|---|---|
@@ -50,6 +63,8 @@ Para probar con una cuenta nueva: registrarla, intentar reservar (debe responder
 
 ## Pruebas
 
+Requieren además Go 1.26 o posterior y Node.js 22 con npm.
+
 ```sh
 go test -race ./...
 go vet ./...
@@ -75,7 +90,7 @@ Las contraseñas de usuarios de MySQL y RabbitMQ se aplican al inicializar sus v
 
 ## Despliegue y contratos
 
-Se conserva el despliegue de socios de `main`: https://api-turnos.srv1779429.hstgr.cloud/v1, con `/healthz` y `/v1/*`, usando `compose.hostinger.yaml`. El frontend publicado lo administra el equipo; modificar esta rama no actualiza ese servidor. El despliegue debe seguir la [guía de correcciones](docs/AUDITORIA-FUNCIONAL-CORRECCIONES.md#despliegue-a-cargo-del-equipo), sin publicar las rutas internas. El proveedor energético está implementado con el contrato versionado de RenewableEnergy; Compose usa `provider-stub` de forma predeterminada. Una llamada real al otro grupo requiere su URL y clave válidas.
+Se conserva el despliegue de socios de `main`: https://api-turnos.srv1779429.hstgr.cloud/v1, con `/healthz` y `/v1/*`, usando `compose.hostinger.yaml`. El frontend publicado lo administra el equipo; modificar esta rama no actualiza ese servidor. El despliegue debe seguir la [guía de correcciones](docs/AUDITORIA-FUNCIONAL-CORRECCIONES.md#despliegue-a-cargo-del-equipo), sin publicar las rutas internas. El proveedor energético está implementado con el contrato versionado de RenewableEnergy; Compose usa su servicio real; hay que cargar en `.env` la clave `PROVIDER_ENERGY_API_KEY`, que el otro grupo entrega por privado. Sin ella las reservas funcionan y el costo energético queda pendiente.
 
 Documentación: [SPEC](docs/SPEC.md), [arquitectura](docs/ARCHITECTURE.md), [ADRs](docs/adr), [contrato socios](docs/contracts/README.md), [contrato Notificaciones](docs/contracts/NOTIFICATIONS.md), [frontend](frontend/README.md), [correcciones de la revisión](docs/CORRECCIONES-REVISION.md).
 

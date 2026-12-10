@@ -16,8 +16,8 @@ cambian.
 | RabbitMQ | `rabbit.<dominio>` | allowlist IP (opcional) + rate limit + cabeceras + login propio (sin basicauth, ver abajo) |
 
 Siguen privados (sin router de Traefik): MySQL, MongoDB, OpenSearch (sin
-seguridad interna), Redis (6379), SMTP de Mailpit (1025), OTLP de Jaeger,
-provider-stub y notifications-mock. No hay otros paneles de apoyo en
+seguridad interna), Redis (6379), SMTP de Mailpit (1025), OTLP de Jaeger
+y notifications-mock. No hay otros paneles de apoyo en
 `compose.yaml`.
 
 **Por qué RabbitMQ no lleva basicauth:** su consola envía su propio login en la

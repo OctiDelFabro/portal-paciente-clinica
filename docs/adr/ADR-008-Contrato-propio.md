@@ -1,11 +1,11 @@
 # ADR-008 — Contrato propio: capacidad publicada de Turnos
-**Decisión D8 · Estado: vigente desde el 23/10/2026, contrato 1.0.0 operativo en local.** Reemplaza la decisión anterior (Notificaciones), que se conserva abajo como historia.
+**Decisión D8 · Estado: vigente desde el 23/10/2026, contrato 1.0.1.** Reemplaza la decisión anterior (Notificaciones), que se conserva abajo como historia.
 
 ## Contexto
 La cátedra asignó a **Car Cruds** (concesionaria) como consumidor y aclaró que puede consumirse cualquier servicio propio. Car Cruds necesita que sus empleados y candidatos se hagan chequeos en la clínica antes de trabajar: su servicio Empleados ya había implementado la reserva y consulta de turnos leyendo nuestra ruta interna `/api/turnos` (repositorio `Gerpeirone/Car-Cruds`, rama `entrega-2/cierre`, commit `9eec277`, documento `COMUNICACION-HOSPITAL.md`). Señalaron como faltantes: autenticación, contrato formal, idempotencia de creación y tarifas. La API de Notificaciones que publicábamos no les servía: un correo no reemplaza una reserva.
 
 ## Decisión
-Turnos es la capacidad publicada. Contrato OpenAPI 3.1.1 en [turnos-partner-v1.openapi.json](../contracts/turnos-partner-v1.openapi.json), API 1.0.0, guía en [contracts/README.md](../contracts/README.md):
+Turnos es la capacidad publicada. Contrato OpenAPI 3.1.1 en [turnos-partner-v1.openapi.json](../contracts/turnos-partner-v1.openapi.json), API 1.0.1, guía en [contracts/README.md](../contracts/README.md):
 - `GET /v1/doctors`, `POST /v1/appointments`, `GET /v1/appointments/{id}`, `POST /v1/appointments/{id}/cancel`, `GET /v1/usage`.
 - `X-API-Key` por consumidor (`TURNOS_PARTNER_KEYS`). Cada consumidor solo ve y cancela sus turnos; uno ajeno responde 404, igual que uno inexistente.
 - `Idempotency-Key` obligatoria al reservar, **permanente** y por consumidor. Misma clave y mismos datos: el mismo turno con 201 e `Idempotency-Replayed: true`. Otros datos: 409 `IDEMPOTENCY_CONFLICT`. Los rechazos de negocio no quedan asociados a la clave.

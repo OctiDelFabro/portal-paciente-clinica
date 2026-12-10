@@ -2,7 +2,7 @@
 
 React 19, TypeScript y Vite. Implementa registro/login, búsqueda y disponibilidad, reserva/cancelación, turnos paginados, historia personal y agenda/notas del profesional. Recepción verifica pacientes y vínculos; administración edita perfiles y reconstruye búsqueda. El médico puede consultar la historia desde el formulario de atención, con autorización en backend.
 
-Requiere Node.js 22, npm y el backend levantado. Desde esta carpeta:
+El sistema completo, con este frontend servido por nginx en http://127.0.0.1:5173, se levanta con el script de arranque del [README principal](../README.md#ejecutar-localmente). Para desarrollar con recarga en caliente hacen falta Node.js 22, npm y el backend levantado. Detener antes el contenedor, porque usa el mismo puerto: `docker compose stop frontend`. Desde esta carpeta:
 
 ```sh
 npm ci
@@ -14,7 +14,7 @@ npm run test:ui
 npm run test:e2e
 ```
 
-Vite escucha en http://127.0.0.1:5173 y redirige `/api` al gateway en http://127.0.0.1:8080. El build genera `dist/`; para servirlo fuera de Vite, configurar el mismo proxy `/api` en el servidor web y el fallback de la SPA. El despliegue público de socios en `8088` no ofrece el portal.
+Vite escucha en http://127.0.0.1:5173 y redirige `/api` al gateway en http://127.0.0.1:8080. En el contenedor, `infra/nginx-portal.conf` hace el mismo proxy de `/api` y el fallback de la SPA. El despliegue público de socios en `8088` no ofrece el portal.
 
 Los contratos HTTP se adaptan en `src/api/endpoints.ts`: Médicos envía `id`, convertido a `doctorId` en búsqueda y detalle; Turnos devuelve `{appointments, page, nextPage}`. `nextPage=0` indica el final. Las pantallas cargan más páginas y consultan cambios cada 15 s. `src/api/http.ts` mantiene el timeout de 8 s hasta terminar de leer el JSON. Una respuesta tardía de una sesión anterior no cierra una sesión nueva.
 

@@ -1,6 +1,6 @@
 name: portal-paciente-clinica
-# Puesta en marcha: copiar .env.example a .env, completar valores y ejecutar
-# docker compose up --build. Las variables requeridas se listan en README.md.
+# Puesta en marcha: scripts/start.ps1 (Windows) o scripts/start.sh (Linux/macOS).
+# Crean .env si falta y ejecutan docker compose up -d --build. Ver README.md.
 x-otel: &otel
   OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
 services:
@@ -27,6 +27,13 @@ services:
       GATEWAY_RATE_LIMIT_BURST: ${GATEWAY_RATE_LIMIT_BURST:-20}
     depends_on: [turnos-1, turnos-2, notifications, pacientes, medicos, historia-clinica]
     ports: ["127.0.0.1:8080:8080", "127.0.0.1:8088:8088"]
+  # Portal web: nginx sirve la SPA compilada y redirige /api al gateway.
+  frontend:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.frontend
+    depends_on: [gateway]
+    ports: ["127.0.0.1:5173:80"]
   turnos-1: &turnos
     build:
       context: .
@@ -51,15 +58,15 @@ services:
       TURNOS_PARTNER_PRICE_CENTS: ${TURNOS_PARTNER_PRICE_CENTS:-2500000}
       TURNOS_PARTNER_CURRENCY: ${TURNOS_PARTNER_CURRENCY:-ARS}
       TURNOS_PARTNER_RATE: ${TURNOS_PARTNER_RATE:-60}
-      PROVIDER_ENERGY_URL: ${PROVIDER_ENERGY_URL:-http://provider-stub:8090}
-      PROVIDER_ENERGY_API_KEY: ${PROVIDER_ENERGY_API_KEY:-dev-renewable-energy-key}
+      # Proveedor real del otro grupo (ADR-009). Sin clave, la energia queda pendiente.
+      PROVIDER_ENERGY_URL: ${PROVIDER_ENERGY_URL:-https://renewable-consumo-v1.onrender.com}
+      PROVIDER_ENERGY_API_KEY: ${PROVIDER_ENERGY_API_KEY:-}
       CONSULTATION_BASE_PRICE_ARS: ${CONSULTATION_BASE_PRICE_ARS:-25000}
       ENERGY_TARIFF_ARS_PER_KWH: ${ENERGY_TARIFF_ARS_PER_KWH:-180}
     depends_on:
       mysql: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
       redis: {condition: service_started}
-      provider-stub: {condition: service_started}
     ports: ["127.0.0.1:8081:8081"]
   turnos-2:
     <<: *turnos
@@ -99,18 +106,6 @@ services:
       MOCK_API_KEYS: ${MOCK_API_KEYS:-}
       MOCK_ADDR: 0.0.0.0:8085
     ports: ["127.0.0.1:8086:8085"]
-  provider-stub:
-    # Stub local del proveedor de energia renovable (ArquitecturasoftwareRenewableEnergy v1)
-    build:
-      context: .
-      dockerfile: infra/Dockerfile.backend
-      args:
-        SERVICE_PATH: ./services/provider-stub/cmd
-    environment:
-      STUB_ADDR: 0.0.0.0:8090
-      STUB_API_KEY: ${PROVIDER_ENERGY_API_KEY:-dev-renewable-energy-key}
-      STUB_MODE: ok
-    ports: ["127.0.0.1:8090:8090"]
   pacientes:
     build:
       context: .

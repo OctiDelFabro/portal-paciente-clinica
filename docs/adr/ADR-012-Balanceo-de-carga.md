@@ -16,7 +16,7 @@ Turnos ya es apto para varias instancias:
 | Estrategia | Round-robin entre instancias sanas. |
 | Detección | Chequeo activo de `GET /healthz` cada 2 s, timeout 500 ms. Dos fallas seguidas la marcan caída y una respuesta OK la reincorpora. También se marca caída si una solicitud real falla por conexión. |
 | Ante la caída de una instancia | Las nuevas solicitudes van a las demás. Un GET en vuelo se reintenta en otra instancia; un POST no (D5) y el usuario ve un resultado indeterminado (504). |
-| Evidencia | `gateway_upstream_requests_total{upstream,instance}` y `gateway_upstream_healthy{instance}` en Grafana; el campo `instance` de los logs de Turnos. |
+| Evidencia | `gateway_upstream_requests_total{upstream,instance}` y `gateway_upstream_healthy{instance}` en Grafana (paneles «Balanceo»; Prometheus guarda la etiqueta como `exported_instance`); el campo `instance` de los logs de Turnos. |
 
 ## Implementación y desviaciones
 `gateway/cmd/proxy.go`: un único proxy (`poolProxy`) para todas las rutas; un servicio con una sola URL es un pool de una instancia. El pool de Turnos es compartido por `/api/turnos/*` y por las rutas de partners `/v1/appointments`, `/v1/doctors` y `/v1/usage`, así ambos listeners ven las mismas instancias y el mismo estado de salud.
@@ -28,6 +28,8 @@ Turnos ya es apto para varias instancias:
 - Un POST que no llega a conectarse devuelve 502 (no se procesó); uno que se conectó y no respondió a tiempo, 504 indeterminado. Ninguno se reintenta.
 - Logs: `gateway.instance_down` (WARN) y `gateway.instance_up` (INFO) con `upstream` y `upstream_instance` al cambiar el estado, para fechar una caída sin consultar Prometheus.
 - Evidencia: `gateway/cmd/balancer_test.go` (distribución 4/4 en portal y partners, dos fallas para bajar y un OK para volver, timeout del chequeo, marca por conexión, GET reintentado en otra instancia, POST con timeout no reintentado, *fail-open*).
+
+- Comprobación en vivo (09/12/2026, stack local): con tráfico constante por el gateway se detuvo `turnos-2` unos 40 s. El panel la mostró «Caida», `turnos-1` absorbió el tráfico y el reparto volvió a ser parejo al levantarla. Las 1.207 consultas (GET) respondieron 200.
 
 ## Alternativas consideradas
 - **DNS round-robin de Docker:** no detecta instancias caídas y no muestra la distribución.

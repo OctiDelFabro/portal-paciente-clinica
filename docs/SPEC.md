@@ -85,7 +85,7 @@ Las reglas concretas, rutas y compatibilidad con datos anteriores están en [AUD
 
 **Fuera de alcance, por decisión:** corrección de notas clínicas ya registradas, verificación documental con un servicio externo de identidad, recuperación automática de cuentas, y proveedor SMTP real.
 
-**Capacidad consumida (ADR-009):** Turnos consume la estimación energética de RenewableEnergy. El adaptador y su test de contrato están implementados; por defecto Compose usa `provider-stub` y falta registrar una verificación contra el proveedor real.
+**Capacidad consumida (ADR-009):** Turnos consume la estimación energética de RenewableEnergy. El adaptador y su test de contrato están implementados; Compose usa el servicio real del otro grupo, verificado el 09/12/2026 ([registro](evidence/proveedor-real.txt)).
 
 ## 8. Bonus incorporado al alcance
 

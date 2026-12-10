@@ -79,7 +79,7 @@ El contexto de traza se guarda junto con el evento en la outbox y en la fila de 
 - **Evidencia:** `docs/evidence/traza-reserva.md`.
 
 ## Tablero y alertas
-Grafana provisionado (`infra/grafana/dashboards/portal-overview.json`) con un panel por pregunta de la tabla de métricas.
+Grafana provisionado (`infra/grafana/dashboards/portal-overview.json`) con 14 paneles: tráfico, errores, reservas, bloqueos, outbox, eventos y DLQ, correo, API de Notificaciones, fallas del gateway, balanceo de Turnos (distribución y estado de cada instancia, D12) y caché de disponibilidad (aciertos, fallos y tasa, D7). Las métricas de la tabla que no tienen panel (socios, proveedor energético, índice de búsqueda y autenticación) se consultan en Prometheus.
 
 Alertas configuradas en `infra/alerts.yml` (Prometheus, http://127.0.0.1:9090/alerts), además de `ServicioCaido` (`up == 0`) e `InstanciaFueraDelBalanceador` (`gateway_upstream_healthy == 0`):
 - 5xx > 2 % durante 5 min.

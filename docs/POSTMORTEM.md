@@ -75,6 +75,53 @@ No requirió cambios de código: el circuito evitó que los correos agotaran sus
 
 ---
 
+## Caída provocada: proveedor energético (2026-12-09)
+
+Tercer ensayo, sobre el stack local: cae la capacidad que consumimos de otro grupo ([ADR-009](adr/ADR-009-Consumo-proveedor.md)). Se detuvo `provider-stub`, el simulador que entonces ocupaba su lugar en Compose. Registro en [evidence/caida-proveedor.txt](evidence/caida-proveedor.txt). Después se retiró el simulador y se repitió el ensayo contra el servicio real (ver el final de esta sección).
+
+### Impacto
+- Las 14 reservas hechas por el gateway con el proveedor caído se confirmaron (HTTP 201), repartidas entre las dos instancias de Turnos.
+- Las primeras 8 tardaron unos 1,2 s, el presupuesto de la estimación. Con el circuito abierto, las siguientes tardaron unos 10 ms, como en condiciones normales.
+- El paciente vio el turno «Confirmado», la energía «Pendiente» y el precio base como total ([captura](evidence/caida-proveedor.png)). Después se sumó el costo energético, de ARS 46 a 67 por turno.
+
+### Línea temporal (UTC)
+
+| Hora | Hecho |
+|---|---|
+| 23:51:44 | Dos reservas normales, con energía estimada, en unos 13 ms |
+| 23:51:45 | `docker compose stop provider-stub` |
+| 23:51:46–54 | Ocho reservas confirmadas en unos 1,2 s, energía `pending` |
+| 23:51:54 | Circuito abierto en las dos instancias; cuatro reservas más en unos 10 ms |
+| 23:52:52 | Cada instancia prueba una reestimación, falla y vuelve a abrir el circuito |
+| 23:53:11 | Dos reservas más con el circuito abierto, en 9 ms |
+| 23:53:29 | `docker compose start provider-stub` |
+| 23:53:47 | El proceso de reestimación completa los 14 turnos pendientes |
+| 23:54:05 | Circuito cerrado en las dos instancias |
+
+### Detección
+Por los logs `provider.unavailable` y las métricas `provider_circuit_state` y `provider_requests_total`. No hay una alerta propia del proveedor: ninguna llegó a dispararse. `LatenciaP95Alta` quedó en `pending` por las reservas de 1,2 s.
+
+### Respuesta
+Se levantó el proveedor. No hizo falta reiniciar Turnos ni corregir turnos a mano: los costos pendientes se completaron a los 18 s.
+
+### Causa
+Parada intencional del proveedor.
+
+### Acciones de mejora
+No requirió cambios de código. Quedan registradas tres observaciones:
+- El circuito es por instancia: cada réplica necesita sus propios cinco fallos para abrirlo, así que con dos réplicas hay más reservas lentas antes de la protección.
+- Las dos réplicas reestimaron los mismos 14 turnos, es decir, 28 llamadas en lugar de 14. El resultado es el mismo, pero duplica el consumo de la cuota del proveedor. Se acepta por el volumen del proyecto.
+- La caída del proveedor se mira en Prometheus o en los logs. Se acepta sin alerta porque no impide reservar.
+
+### Repetición con el proveedor real (2026-12-10, 02:49–02:53 UTC)
+Turnos ya consumía el servicio real de RenewableEnergy. La caída se simuló cortando nuestra conexión (Turnos recreado con una URL donde nadie escucha), sin tocar el servicio del otro grupo. Registro en [evidence/proveedor-real.txt](evidence/proveedor-real.txt).
+
+- Antes del corte, seis reservas con energía estimada por el servicio real, en 236 a 738 ms.
+- Durante el corte, 12 reservas confirmadas con energía `pending`, en 11 a 213 ms: una conexión rechazada falla enseguida, a diferencia del tiempo agotado del primer ensayo. El circuito abrió en las dos instancias.
+- Al volver, los 12 costos se completaron solos en unos 2 minutos, en dos vueltas. En la primera, las dos réplicas agotaron juntas la ráfaga de 10 solicitudes y recibieron 429; el resto se completó en la siguiente.
+
+---
+
 ## Incidente 1: Omisión de inicialización en volúmenes persistentes de MySQL
 
 ### Contexto y Síntomas

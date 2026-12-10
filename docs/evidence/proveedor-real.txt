@@ -1,0 +1,41 @@
+Integracion con el proveedor real (RenewableEnergy, Render), desde el stack local, 2026-12-10. Horas en UTC (9 de diciembre por la noche en Argentina).
+Reservas de pat-001 por el gateway del portal (:8080, JWT). Circuito: 0 cerrado, 2 abierto.
+ServicioCaido figura porque se levantaron solo los servicios necesarios; no es del ensayo.
+Test de contrato en vivo (live_test.go): clave autorizada 200 y clave sin permiso 403 SIN_PERMISO, ambos PASS.
+
+02:49:48 PROVEEDOR REAL: https://renewable-consumo-v1.onrender.com
+02:49:49 reserva 1 con proveedor real: HTTP 201 en 738 ms, turnos-1, energia=estimated
+02:49:50 reserva 2 con proveedor real: HTTP 201 en 390 ms, turnos-2, energia=estimated
+02:49:52 reserva 3 con proveedor real: HTTP 201 en 273 ms, turnos-1, energia=estimated
+02:49:53 reserva 4 con proveedor real: HTTP 201 en 250 ms, turnos-2, energia=estimated
+02:49:55 reserva 5 con proveedor real: HTTP 201 en 236 ms, turnos-1, energia=estimated
+02:49:56 reserva 6 con proveedor real: HTTP 201 en 269 ms, turnos-2, energia=estimated
+02:49:57 precio: {"basePriceArs": 25000.0, "energy": {"status": "estimated", "kWh": 0.371, "costArs": 66.78, "algorithmVersion": "consumo-v1"}, "totalArs": 25066.78}
+02:50:14 con proveedor real: circuito={'turnos-2:8081': 0.0, 'turnos-1:8081': 0.0} solicitudes={'ok': 8.0} alertas=['ServicioCaido:firing']
+02:50:22 CAIDA: Turnos recreado con PROVIDER_ENERGY_URL=http://127.0.0.1:9 (nadie escucha)
+02:50:22 reserva sin proveedor 1: HTTP 201 en 165 ms, turnos-1, energia=pending
+02:50:22 reserva sin proveedor 2: HTTP 201 en 88 ms, turnos-2, energia=pending
+02:50:22 reserva sin proveedor 3: HTTP 201 en 213 ms, turnos-1, energia=pending
+02:50:23 reserva sin proveedor 4: HTTP 201 en 114 ms, turnos-2, energia=pending
+02:50:23 reserva sin proveedor 5: HTTP 201 en 93 ms, turnos-1, energia=pending
+02:50:23 reserva sin proveedor 6: HTTP 201 en 106 ms, turnos-2, energia=pending
+02:50:24 reserva sin proveedor 7: HTTP 201 en 94 ms, turnos-1, energia=pending
+02:50:24 reserva sin proveedor 8: HTTP 201 en 162 ms, turnos-2, energia=pending
+02:50:24 reserva sin proveedor 9: HTTP 201 en 98 ms, turnos-1, energia=pending
+02:50:25 reserva sin proveedor 10: HTTP 201 en 79 ms, turnos-2, energia=pending
+02:50:25 reserva sin proveedor 11: HTTP 201 en 33 ms, turnos-1, energia=pending
+02:50:25 reserva sin proveedor 12: HTTP 201 en 11 ms, turnos-2, energia=pending
+02:50:42 sin proveedor: circuito={'turnos-2:8081': 2.0, 'turnos-1:8081': 2.0} solicitudes={'circuit_open': 2.0, 'transport': 20.0} alertas=['ServicioCaido:firing']
+02:50:49 RECUPERACION: Turnos recreado con la URL real
+02:50:52 turnos con energia pendiente: 12 de 18
+02:51:45 turnos con energia pendiente: 6 de 18
+02:51:51 turnos con energia pendiente: 5 de 18
+02:52:45 turnos con energia pendiente: 1 de 18
+02:52:50 turnos con energia pendiente: 0 de 18
+02:53:07 final: circuito={'turnos-2:8081': 0.0, 'turnos-1:8081': 0.0} solicitudes={'ok': 21.0, 'rate_limited': 2.0} alertas=['ServicioCaido:firing']
+log turnos-1 02:51:45 provider.unavailable outcome=rate_limited status=429 reason=LIMITE_DE_TRAFICO
+log turnos-1 02:51:45 energy.reestimated count=4
+log turnos-1 02:52:44 energy.reestimated count=5
+log turnos-2 02:51:45 provider.unavailable outcome=rate_limited status=429 reason=LIMITE_DE_TRAFICO
+log turnos-2 02:51:45 energy.reestimated count=7
+log turnos-2 02:52:44 energy.reestimated count=5

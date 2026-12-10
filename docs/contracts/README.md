@@ -1,7 +1,7 @@
 # Capacidad publicada: Turnos para socios v1
 Permite que un sistema de otro grupo **reserve, consulte y cancele turnos médicos** en la clínica (por ejemplo, el chequeo preocupacional de un empleado) y **consulte cuánto se le cobra**. Cada reserva exitosa se factura.
 
-- Contrato formal: [turnos-partner-v1.openapi.json](turnos-partner-v1.openapi.json), OpenAPI 3.1.1, versión de API **1.0.0**.
+- Contrato formal: [turnos-partner-v1.openapi.json](turnos-partner-v1.openapi.json), OpenAPI 3.1.1, versión de API **1.0.1**.
 - Decisión y justificación: [ADR-008](../adr/ADR-008-Contrato-propio.md).
 - Consumidor asignado: **Car Cruds** (concesionaria, servicio Empleados).
 - Estado: desplegado en producción; verificados `/healthz` (200) y el rechazo sin clave (401). No se ejecutaron reservas facturadas contra producción. URL pública: `https://api-turnos.srv1779429.hstgr.cloud`; salud: [`/healthz`](https://api-turnos.srv1779429.hstgr.cloud/healthz). Todos los endpoints de esta capacidad llevan el prefijo `/v1`.
@@ -23,12 +23,13 @@ Todas las llamadas salen del **backend** del consumidor (nunca del frontend) y l
    Idempotency-Key: carcruds-revision-personal-001
    Content-Type: application/json
 
-   {"patientId":"pat-001","doctorId":"doc-001","startAt":"2026-12-01T10:00:00Z"}
+   {"patientId":"pat-001","doctorId":"doc-001","startAt":"2027-09-01T12:00:00Z"}
    ```
    Respuesta `201`, `Location: /v1/appointments/{id}`:
    ```json
-   {"id":"7c1f…","patientId":"pat-001","doctorId":"doc-001","startAt":"2026-12-01T10:00:00Z","endAt":"2026-12-01T10:30:00Z","status":"booked","version":1}
+   {"id":"7c1f…","patientId":"pat-001","doctorId":"doc-001","startAt":"2027-09-01T12:00:00Z","endAt":"2027-09-01T12:30:00Z","status":"booked","version":1}
    ```
+   La fecha es ilustrativa: `12:00Z` son las 09:00 de Argentina (UTC-03:00), dentro de la agenda de `doc-001` (lunes a viernes, 09:00 a 13:00). Si ese horario ya está ocupado, la respuesta es `409 SLOT_UNAVAILABLE`: elegir otro.
 3. **Seguir el turno:** `GET /v1/appointments/{id}`. Si la clínica lo cancela, `status` pasa a `cancelled` y `version` aumenta.
 4. **Ver lo facturado:** `GET /v1/usage?period=2026-12`.
 
@@ -70,7 +71,7 @@ Reglas de negocio de la reserva (las mismas que usa el portal):
 | La reserva fue rechazada (409/422/403/404) | El rechazo **no** queda asociado a la clave: corregir los datos y reintentar con la misma clave. |
 | Solicitudes simultáneas con la misma clave | Se crea un único turno; todas reciben ese turno. |
 
-"Mismos datos" compara `patientId`, `doctorId` y el **instante** de `startAt`: `2026-12-01T07:00:00-03:00` y `2026-12-01T10:00:00Z` son la misma solicitud.
+"Mismos datos" compara `patientId`, `doctorId` y el **instante** de `startAt`: `2027-09-01T09:00:00-03:00` y `2027-09-01T12:00:00Z` son la misma solicitud.
 
 ## Facturación
 | Regla | Detalle |
@@ -112,12 +113,15 @@ Formato: `{"error":{"code":"…","message":"…"}}`. Decidir por `code`, no por 
 | 404 | `UNKNOWN_DOCTOR` · `UNKNOWN_PATIENT` | ID inexistente en la clínica. |
 | 404 | `NOT_FOUND` | Turno inexistente o de otro consumidor. |
 | 409 | `SLOT_UNAVAILABLE` | Horario ocupado (médico o paciente). Elegir otro. |
+| 409 | `AGENDA_BLOCKED` | El médico bloqueó ese horario. Elegir otro. |
 | 409 | `IDEMPOTENCY_CONFLICT` | La clave ya se usó con otros datos. |
 | 409 | `ALREADY_CANCELLED` | El turno ya estaba cancelado. |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Enviar `Content-Type: application/json`. |
 | 422 | `LEAD_TIME_TOO_SHORT` | Faltan menos de 24 h para el turno (reservar o cancelar). |
 | 422 | `OUTSIDE_SCHEDULE` | El horario pedido no está dentro de la agenda del médico. Consultar la disponibilidad y elegir otra franja. |
+| 422 | `MINORS_NOT_ACCEPTED` | El paciente es menor y ese médico no atiende menores. Elegir otro médico. |
 | 429 | `RATE_LIMITED` | Esperar `Retry-After`. |
+| 503 | `DIRECTORY_UNAVAILABLE` | No se pudieron verificar los datos del paciente o del médico; no se reservó. Reintentar más tarde con la **misma** `Idempotency-Key`. |
 | 503 | `UNAVAILABLE` | Resultado no confirmado. Repetir con la **misma** `Idempotency-Key`, o consultar el turno. |
 | 502 · 504 | `UPSTREAM_UNAVAILABLE` · `UPSTREAM_TIMEOUT` | Gateway sin respuesta del servicio. Tratar igual que 503. |
 
@@ -132,7 +136,7 @@ Su adaptador (`services/employees/adapters/clinic`, commit `9eec277`) se constru
 | Veían cualquier turno | Solo los propios; un turno ajeno da `404` |
 | — | Nuevos: `GET /v1/doctors`, `POST /v1/appointments/{id}/cancel`, `GET /v1/usage` |
 
-**Pacientes de demostración** (sembrados por el servicio Pacientes): `pat-001` y `pat-003` habilitados, `pat-002` registrado sin habilitar. El alta de empleados reales como pacientes se coordina con la clínica.
+**Pacientes de demostración** (sembrados por el servicio Pacientes): `pat-001` adulto habilitado; `pat-003` habilitado pero menor de edad (con `doc-001` responde `422 MINORS_NOT_ACCEPTED`); `pat-002` registrado sin habilitar. El alta de empleados reales como pacientes se coordina con la clínica.
 
 ## Ejecutar y probar en local
 ```powershell
@@ -163,6 +167,7 @@ Ejemplos procesables en [examples/turnos](examples/turnos).
 
 | Versión | Cambio |
 |---|---|
+| 1.0.1 | Solo documentación (09/12/2026): ejemplo de reserva válido y códigos `AGENDA_BLOCKED`, `MINORS_NOT_ACCEPTED` y `DIRECTORY_UNAVAILABLE`, que la API ya devolvía. No cambia el comportamiento. |
 | 1.0.0 | Versión inicial (23/10/2026): reservas con clave por consumidor, idempotencia, aislamiento y facturación. |
 
 ## Límites conocidos

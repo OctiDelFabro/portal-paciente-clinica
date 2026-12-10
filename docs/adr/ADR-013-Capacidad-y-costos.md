@@ -71,7 +71,9 @@ Despliegue mínimo de la capacidad publicada (Turnos + MySQL + RabbitMQ + Notifi
 - MySQL en la misma VM para el TP; en producción, una base gestionada pasaría a ser el principal costo fijo.
 - Correo: plan gratuito de un proveedor transaccional; el volumen del TP es bajo.
 
-Esta sección es una estimación declarada: no incluye montos porque dependen de las tarifas vigentes del proveedor elegido, que se confirmarán al desplegar. Para dimensionar, el techo medido arriba se obtuvo en un equipo de 28 núcleos con CPU holgada, así que en una VM de 2 vCPU el límite de cómputo podría aparecer antes que el de serialización; eso no se midió.
+**Costo real del trabajo:** el despliegue usa un VPS que un integrante ya tenía contratado para otro proyecto, por lo que el costo incremental para el grupo fue de $0. Un despliegue independiente tendría que sumar el costo de una VM equivalente.
+
+No se incluye el monto de ese despliegue independiente porque depende de la tarifa vigente del proveedor que se elija. Para dimensionar, el techo medido arriba se obtuvo en un equipo de 28 núcleos con CPU holgada, así que en una VM de 2 vCPU el límite de cómputo podría aparecer antes que el de serialización; eso no se midió.
 
 ## Tarifa al consumidor (23/10/2026)
 La capacidad publicada se cobra **por reserva creada**: precio inicial ARS 25.000,00 (`TURNOS_PARTNER_PRICE_CENTS=2500000`), a confirmar con Car Cruds. Por qué esta unidad: una reserva es lo que consume capacidad escasa (la agenda del médico y el bloqueo en MySQL de D4) y lo que el consumidor obtiene de valor; las consultas y los reintentos son baratos, y cobrarlos castigaría el comportamiento correcto ante fallas. El precio se guarda en cada reserva y `GET /v1/usage` permite conciliar los cargos. El monto todavía no se deriva de costos medidos: cuando haya resultados de carga, se verificará que cubra el costo de infraestructura por reserva al volumen esperado. Reglas en [ADR-008](ADR-008-Contrato-propio.md).

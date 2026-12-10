@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Portal paciente clinica - Turnos para socios",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "summary": "Published capability: book, query and cancel medical appointments (e.g. pre-employment check-ups) and read the billing statement.",
     "description": "Capability published by the clinic group for other groups. Every operation requires the consumer's X-API-Key. A consumer only sees and cancels the appointments it created. Each successful booking is billed at the unit price in force when it was created. See docs/contracts/README.md for the integration guide, examples and error handling."
   },
@@ -43,7 +43,7 @@
           "content": {
             "application/json": {
               "schema": { "$ref": "#/components/schemas/BookingRequest" },
-              "example": { "patientId": "pat-001", "doctorId": "doc-001", "startAt": "2026-12-01T10:00:00Z" }
+              "example": { "patientId": "pat-001", "doctorId": "doc-001", "startAt": "2027-09-01T12:00:00Z" }
             }
           }
         },
@@ -60,9 +60,9 @@
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "description": "PATIENT_NOT_ENABLED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "404": { "description": "UNKNOWN_DOCTOR or UNKNOWN_PATIENT", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-          "409": { "description": "SLOT_UNAVAILABLE or IDEMPOTENCY_CONFLICT", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "409": { "description": "SLOT_UNAVAILABLE, AGENDA_BLOCKED or IDEMPOTENCY_CONFLICT", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "415": { "description": "UNSUPPORTED_MEDIA_TYPE", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-          "422": { "description": "LEAD_TIME_TOO_SHORT o OUTSIDE_SCHEDULE (agenda de atención en ART, UTC-03:00)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "description": "LEAD_TIME_TOO_SHORT, OUTSIDE_SCHEDULE (agenda de atención en ART, UTC-03:00) or MINORS_NOT_ACCEPTED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
           "429": { "$ref": "#/components/responses/RateLimited" },
           "503": { "$ref": "#/components/responses/Unavailable" }
         }
@@ -145,7 +145,7 @@
         "headers": { "Retry-After": { "schema": { "type": "integer" }, "description": "Seconds to wait" } },
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
       },
-      "Unavailable": { "description": "UNAVAILABLE: the outcome could not be confirmed. Repeat the same request with the same Idempotency-Key, or query the appointment.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+      "Unavailable": { "description": "UNAVAILABLE: the outcome could not be confirmed. Repeat the same request with the same Idempotency-Key, or query the appointment. DIRECTORY_UNAVAILABLE (booking only): patient or doctor data could not be verified and nothing was booked; retry later with the same Idempotency-Key.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
     },
     "schemas": {
       "BookingRequest": {

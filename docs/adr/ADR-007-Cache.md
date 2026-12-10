@@ -31,7 +31,7 @@ Prueba `infra/k6/availability.js`: **200 solicitudes/s durante 30 s** (6.000 sol
 
 **Qué no demuestra.** No mide la contención entre lecturas y escrituras concurrentes, que es el escenario donde más ayudaría Redis. Se aceptó para la presentación; está en [Limitaciones](../ARCHITECTURE.md).
 
-Métricas Prometheus usadas: `cache_requests_total{result="hit|miss"}` y `http_request_duration_seconds{route="GET /doctors/{id}/availability"}`.
+Métricas Prometheus usadas: `cache_requests_total{result="hit|miss"}` y `http_request_duration_seconds{route="GET /doctors/{id}/availability"}`. Los aciertos, los fallos y la tasa de aciertos se ven en los paneles «Cache de disponibilidad» de Grafana.
 
 ## Alternativas consideradas
 - **Cachear perfiles de médicos:** cambian poco, pero OpenSearch ya responde rápido (D6); el beneficio sería marginal.
